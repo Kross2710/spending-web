@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chi tiêu</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bg-app-bg text-ink">
+  <header class="sticky top-0 z-10 flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 bg-card border-b border-line shadow-sm">
+    <h1 class="text-[1.35rem] font-bold text-ink">💰 Chi tiêu</h1>
+    <div class="flex gap-3 flex-wrap items-center">
+      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Tháng:
+        <select id="month-select" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink"></select>
+      </label>
+      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Bank:
+        <select id="bank-select" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
+          <option value="all">Tất cả</option>
+          <option value="MBB">MBB</option>
+          <option value="VietinBank">VietinBank</option>
+        </select>
+      </label>
+      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Danh mục:
+        <select id="category-select" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
+          <option value="all">Tất cả</option>
+        </select>
+      </label>
+      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Người nhận:
+        <input type="text" id="merchant-search" placeholder="Tìm..." autocomplete="off" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
+      </label>
+      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Từ ngày:
+        <input type="date" id="date-from" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
+      </label>
+      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Đến ngày:
+        <input type="date" id="date-to" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
+      </label>
+    </div>
+  </header>
+
+  <main class="max-w-[1000px] mx-auto p-5 grid gap-4">
+    <section class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5" id="summary-cards"></section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-card border border-line rounded-xl p-4 shadow-sm">
+        <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Tổng quan theo danh mục — <span id="month-label-donut"></span></h2>
+        <div class="h-[280px] relative"><canvas id="donut-chart"></canvas></div>
+      </div>
+      <div class="bg-card border border-line rounded-xl p-4 shadow-sm">
+        <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Tổng theo danh mục — <span id="month-label"></span></h2>
+        <div class="h-[280px] relative"><canvas id="category-chart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="bg-card border border-line rounded-xl p-4 shadow-sm">
+      <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Xu hướng qua các tháng</h2>
+      <div class="h-[280px] relative"><canvas id="trend-chart"></canvas></div>
+    </section>
+
+    <section class="bg-card border border-line rounded-xl p-4 shadow-sm">
+      <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Giao dịch — <span id="month-label-2"></span></h2>
+      <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+        <table id="txn-table" class="w-full border-collapse text-[0.88rem]">
+          <thead>
+            <tr>
+              <th data-sort="date" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Date<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
+              <th data-sort="merchant" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Người nhận<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
+              <th data-sort="category" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Danh mục<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
+              <th data-sort="bank" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Bank<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
+              <th data-sort="amount" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Số tiền<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
+            </tr>
+          </thead>
+          <tbody id="txn-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/chart.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
