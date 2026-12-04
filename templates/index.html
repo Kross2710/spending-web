@@ -40,6 +40,17 @@
   <main class="max-w-[1000px] mx-auto p-5 grid gap-4">
     <section class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5" id="summary-cards"></section>
 
+    <section class="bg-card border border-line rounded-xl p-4 shadow-sm" aria-labelledby="income-heading" lang="en">
+      <h2 id="income-heading" class="text-[1rem] font-semibold text-ink mb-1">MBB income</h2>
+      <p class="text-[0.85rem] text-muted">Totals and transactions use the selected month, bank and dates. Category and recipient filters apply to spending only.</p>
+      <p id="income-bank-note" class="text-[0.85rem] font-semibold text-ink" role="status"></p>
+      <p id="income-coverage-note" class="text-[0.85rem] text-muted" aria-live="polite"></p>
+      <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 py-2.5" aria-live="polite">
+        <div><dt class="text-[0.8rem] text-muted">Total observed income</dt><dd id="income-total" class="text-[1.5rem] font-bold text-ink">—</dd></div>
+        <div><dt class="text-[0.8rem] text-muted">Observed income minus spending (MBB selection only)</dt><dd id="income-difference" class="text-[1.5rem] font-bold text-ink">—</dd></div>
+      </dl>
+    </section>
+
     <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="bg-card border border-line rounded-xl p-4 shadow-sm">
         <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Tổng quan theo danh mục — <span id="month-label-donut"></span></h2>
@@ -56,6 +67,12 @@
       <div class="h-[280px] relative"><canvas id="trend-chart"></canvas></div>
     </section>
 
+    <section id="income-trend-section" class="bg-card border border-line rounded-xl p-4 shadow-sm" aria-labelledby="income-trend-heading" lang="en" hidden>
+      <h2 id="income-trend-heading" class="text-[1rem] font-semibold text-ink mb-1">Monthly MBB spending and income</h2>
+      <p id="income-trend-note" class="text-[0.85rem] text-muted mb-3.5">Shows observed amounts across all months, regardless of the selected month, dates, category or recipient. Gaps indicate no recorded amount; coverage may be incomplete.</p>
+      <div class="h-[280px] relative"><canvas id="income-trend-chart" role="img" aria-labelledby="income-trend-heading" aria-describedby="income-trend-note"></canvas></div>
+    </section>
+
     <section class="bg-card border border-line rounded-xl p-4 shadow-sm">
       <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Giao dịch — <span id="month-label-2"></span></h2>
       <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
@@ -70,6 +87,23 @@
             </tr>
           </thead>
           <tbody id="txn-body"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="bg-card border border-line rounded-xl p-4 shadow-sm" aria-labelledby="credits-heading" lang="en">
+      <h2 id="credits-heading" class="text-[1rem] font-semibold text-ink mb-1">MBB income and other credits</h2>
+      <p class="text-[0.85rem] text-muted">Refunds, repayments and pending credits are listed separately and do not count as income.</p>
+      <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+        <table class="w-full border-collapse text-[0.88rem]" aria-labelledby="credits-heading">
+          <thead>
+            <tr>
+              <th scope="col" class="text-left px-3 py-2.5 text-muted border-b border-line sticky top-0 bg-card">Date</th>
+              <th scope="col" class="text-left px-3 py-2.5 text-muted border-b border-line sticky top-0 bg-card">Type</th>
+              <th scope="col" class="text-left px-3 py-2.5 text-muted border-b border-line sticky top-0 bg-card">Bank</th>
+              <th scope="col" class="text-left px-3 py-2.5 text-muted border-b border-line sticky top-0 bg-card">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="income-body"></tbody>
         </table>
       </div>
     </section>

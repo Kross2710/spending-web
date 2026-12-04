@@ -1,24 +1,51 @@
 // Spending dashboard frontend — fetches ledger, renders charts + table.
 let rows = [];
+let spendingRows = [];
+let incomeCoverage = new Map();
 let charts = {};
 let currentFiltered = [];
 let sortState = { key: 'amount', dir: 'desc' };
 
 const DONUT_COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#ef4444', '#8b5cf6', '#64748b'];
+const INCOME_BANK = 'MBB';
+const CREDIT_TYPES = new Map([
+  ['income', 'Income'], ['refund', 'Refund'], ['repayment', 'Repayment'], ['pending', 'Pending'],
+]);
+const MONTH_KEY = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+const COVERAGE_STATUSES = new Set(['partial', 'observed', 'unknown']);
 
 async function load() {
+  const coverage = loadIncomeCoverage();
   const res = await fetch('/api/ledger');
   if (!res.ok) {
     document.body.innerHTML = '<p style="padding:2rem">Không truy cập được dữ liệu.</p>';
     return;
   }
   rows = await res.json();
-  const months = [...new Set(rows.map(r => r.date.slice(0, 7)).filter(Boolean))].sort().reverse();
+  // Untyped rows are legacy spending records.
+  spendingRows = rows.filter(r => r.type === 'spend' || r.type == null);
+  incomeCoverage = await coverage;
+  const months = [...new Set([...rows.map(r => r.date.slice(0, 7)), ...incomeCoverage.keys()])]
+    .filter(m => MONTH_KEY.test(m)).sort().reverse();
   populateMonthSelect(months);
-  const categories = [...new Set(rows.map(r => r.category).filter(Boolean))].sort();
+  const categories = [...new Set(spendingRows.map(r => r.category).filter(Boolean))].sort();
   populateCategorySelect(categories);
   bindSortHeaders();
   render();
+}
+
+async function loadIncomeCoverage() {
+  try {
+    const res = await fetch('/api/income-coverage');
+    if (res.ok) {
+      const { months } = await res.json();
+      return new Map(Object.entries(months || {}).filter(([month, status]) =>
+        MONTH_KEY.test(month) && COVERAGE_STATUSES.has(status)));
+    }
+  } catch {
+    // Coverage is advisory; the ledger is usable without it.
+  }
+  return new Map();
 }
 
 function populateMonthSelect(months) {
@@ -51,7 +78,7 @@ function getDateFrom() { return document.getElementById('date-from').value; }
 function getDateTo() { return document.getElementById('date-to').value; }
 
 function filterRows(month, bank, category, merchant, dateFrom, dateTo) {
-  return rows.filter(r => {
+  return spendingRows.filter(r => {
     const m = r.date.slice(0, 7);
     if (month && m !== month) return false;
     if (bank && bank !== 'all' && r.bank !== bank) return false;
@@ -110,7 +137,7 @@ function render() {
   document.getElementById('summary-cards').innerHTML = `
     <div class="bg-card border border-line rounded-xl p-4 shadow-sm"><div class="text-[0.8rem] text-muted mb-1">Tổng chi tiêu</div><div class="text-[1.5rem] font-bold text-ink">${formatVND(total)}</div></div>
     <div class="bg-card border border-line rounded-xl p-4 shadow-sm"><div class="text-[0.8rem] text-muted mb-1">Số giao dịch</div><div class="text-[1.5rem] font-bold text-ink">${count}</div></div>
-    <div class="bg-card border border-line rounded-xl p-4 shadow-sm"><div class="text-[0.8rem] text-muted mb-1">Danh mục lớn nhất</div><div class="text-[1.5rem] font-bold text-ink">${topCat ? topCat[0] : '—'}</div></div>
+    <div class="bg-card border border-line rounded-xl p-4 shadow-sm"><div class="text-[0.8rem] text-muted mb-1">Danh mục lớn nhất</div><div class="text-[1.5rem] font-bold text-ink">${topCat ? escapeHtml(topCat[0]) : '—'}</div></div>
   `;
 
   document.getElementById('month-label').textContent = month ? formatMonth(month) : '';
@@ -124,6 +151,93 @@ function render() {
   renderCategoryChart(scopeByCat);
   renderTrendChart(bank);
   renderTable(filtered);
+  renderIncome(month, bank, dateFrom, dateTo);
+  renderIncomeTrend(bank);
+}
+
+function observedTotal(records) {
+  return records.length ? records.reduce((sum, row) => sum + row.amount, 0) : null;
+}
+
+function renderIncome(month, bank, dateFrom, dateTo) {
+  const showMBB = bank === INCOME_BANK || bank === 'all';
+  const credits = showMBB ? rows.filter(r => r.bank === INCOME_BANK && r.currency === 'VND' && CREDIT_TYPES.has(r.type)
+    && (!month || r.date.slice(0, 7) === month)
+    && (!dateFrom || r.date >= dateFrom) && (!dateTo || r.date <= dateTo)) : [];
+  const income = observedTotal(credits.filter(r => r.type === 'income'));
+  const spend = bank === INCOME_BANK
+    ? observedTotal(filterRows(month, bank, 'all', '', dateFrom, dateTo).filter(r => r.currency === 'VND')) : null;
+
+  document.getElementById('income-total').textContent = income === null ? '—' : formatVND(income);
+  document.getElementById('income-difference').textContent = income === null || spend === null
+    ? '—' : formatVND(income - spend);
+  document.getElementById('income-bank-note').textContent = bank === 'all'
+    ? 'All banks: income is from MBB only. It cannot be compared with all-bank spending.'
+    : showMBB ? '' : 'Income data is not available for this bank.';
+  document.getElementById('income-coverage-note').textContent = showMBB
+    ? `MBB income coverage: ${incomeCoverage.get(month) || 'unknown'}. Completeness is not verified. A dash means no recorded amount or comparison, not zero.`
+    : '';
+
+  const td = 'px-3 py-2.5 border-b border-line whitespace-nowrap';
+  document.getElementById('income-body').innerHTML = credits.length
+    ? credits.sort((a, b) => b.date.localeCompare(a.date)).map(r => `
+      <tr>
+        <td class="${td}">${escapeHtml(r.date)}</td>
+        <td class="${td}">${CREDIT_TYPES.get(r.type)}</td>
+        <td class="${td}">${INCOME_BANK}</td>
+        <td class="${td}">${formatVND(r.amount)}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" class="${td}">No credit transactions recorded for this selection.</td></tr>`;
+}
+
+function renderIncomeTrend(bank) {
+  const section = document.getElementById('income-trend-section');
+  if (charts.incomeTrend) {
+    charts.incomeTrend.destroy();
+    delete charts.incomeTrend;
+  }
+  section.hidden = bank !== INCOME_BANK;
+  if (section.hidden) return;
+
+  const spend = new Map(), income = new Map();
+  function addMonthly(totals, r) {
+    const month = r.date.slice(0, 7);
+    if (r.bank === INCOME_BANK && r.currency === 'VND' && MONTH_KEY.test(month)) {
+      totals.set(month, (totals.get(month) ?? 0) + r.amount);
+    }
+  }
+  spendingRows.forEach(r => addMonthly(spend, r));
+  rows.forEach(r => { if (r.type === 'income') addMonthly(income, r); });
+
+  // Include intervening months so the lines do not bridge unobserved periods.
+  const knownMonths = [...incomeCoverage.keys(), ...spend.keys(), ...income.keys()].sort();
+  const months = [];
+  if (knownMonths.length) {
+    const monthIndex = key => Number(key.slice(0, 4)) * 12 + Number(key.slice(5)) - 1;
+    const end = monthIndex(knownMonths.at(-1));
+    for (let i = monthIndex(knownMonths[0]); i <= end; i++) {
+      months.push(`${String(Math.floor(i / 12)).padStart(4, '0')}-${String(i % 12 + 1).padStart(2, '0')}`);
+    }
+  }
+
+  charts.incomeTrend = new Chart(document.getElementById('income-trend-chart'), {
+    type: 'line',
+    data: {
+      labels: months.map(formatMonthShort),
+      datasets: [
+        { label: 'Observed spending', data: months.map(m => spend.get(m) ?? null), borderColor: '#2563eb', backgroundColor: '#2563eb' },
+        { label: 'Observed income', data: months.map(m => income.get(m) ?? null), borderColor: '#16a34a', backgroundColor: '#16a34a' },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, spanGaps: false,
+      scales: { y: { ticks: { callback: v => formatAxis(v) } } },
+      plugins: { tooltip: { callbacks: {
+        label: ctx => `${ctx.dataset.label}: ${formatVND(ctx.parsed.y)}`,
+        footer: items => `Income coverage: ${incomeCoverage.get(months[items[0]?.dataIndex]) || 'unknown'}`,
+      } } },
+    },
+  });
 }
 
 function renderDonutChart(byCat) {
@@ -175,7 +289,7 @@ function renderCategoryChart(byCat) {
 
 function renderTrendChart(bank) {
   const monthly = {};
-  rows.forEach(r => {
+  spendingRows.forEach(r => {
     if (bank && bank !== 'all' && r.bank !== bank) return;
     const m = r.date.slice(0, 7);
     monthly[m] = (monthly[m] || 0) + r.amount;
@@ -210,7 +324,7 @@ function renderTable(filtered) {
   });
   body.innerHTML = sorted.map(r => `
     <tr>
-      <td class="px-3 py-2.5 border-b border-line">${r.date}</td>
+      <td class="px-3 py-2.5 border-b border-line">${escapeHtml(r.date)}</td>
       <td class="px-3 py-2.5 border-b border-line max-w-[340px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.merchant)}</td>
       <td class="px-3 py-2.5 border-b border-line">${escapeHtml(r.category)}</td>
       <td class="px-3 py-2.5 border-b border-line">${escapeHtml(r.bank)}</td>

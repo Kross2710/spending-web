@@ -7,8 +7,10 @@ written by the daily MBB email-scan cron and merged VietinBank rows).
 Auth: HTTP Basic Auth (username + password stored in auth.json as an scrypt hash).
 """
 import base64
-import csv
 import hashlib
+import math
+
+import ledger
 import json
 import os
 import re
@@ -79,15 +81,16 @@ def secrets_compare(username: str, password: str, auth_data: dict) -> bool:
 
 
 def load_ledger():
-    with open(LEDGER, newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
-    # Normalise numeric fields for the frontend.
     out = []
-    for r in rows:
+    for r in ledger.read(LEDGER):
+        if r['type'] == 'excluded':
+            continue
         try:
             amount = float((r.get("amount") or "0").replace(",", ""))
         except ValueError:
-            amount = 0.0
+            continue
+        if not math.isfinite(amount):
+            continue
         out.append(
             {
                 "date": _normalize_date(r.get("date")),
@@ -96,6 +99,8 @@ def load_ledger():
                 "currency": (r.get("currency") or "").strip().upper(),
                 "category": (r.get("category") or "Khác").strip(),
                 "bank": (r.get("bank") or "MBB").strip(),
+                "type": r['type'],
+                "ref": r['ref'] if r['type'] == 'pending' else '',
             }
         )
     return out
@@ -115,4 +120,20 @@ async def index(request: Request):
 @app.get("/api/ledger")
 async def api_ledger(request: Request):
     check_auth(request)
-    return JSONResponse(content=load_ledger())
+    return JSONResponse(content=load_ledger(), headers={'Cache-Control': 'no-store'})
+
+
+@app.get('/api/income-coverage')
+async def api_income_coverage(request: Request):
+    check_auth(request)
+    try:
+        data = json.loads((Path(DATA_DIR) / 'income-coverage.json').read_text(encoding='utf-8'))
+        months = data.get('months', {})
+        if not isinstance(months, dict):
+            months = {}
+    except (OSError, ValueError, AttributeError):
+        months = {}
+    result = {m: status for m, status in months.items()
+              if re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', m)
+              and status in ('observed', 'partial', 'unknown')}
+    return JSONResponse({'months': result}, headers={'Cache-Control': 'no-store'})
