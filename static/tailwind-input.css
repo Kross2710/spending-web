@@ -1,10 +1,82 @@
 @import "tailwindcss";
 
 @theme {
-  --color-app-bg: #f5f6fa;
+  --color-app-bg: #fafaf9;
   --color-card: #ffffff;
-  --color-ink: #1a1d24;
-  --color-muted: #6b7280;
-  --color-line: #e3e6ee;
-  --color-accent: #2563eb;
+  --color-ink: #37352f;
+  --color-muted: #787774;
+  --color-line: #e7e5e0;
+  --color-accent: #0f766e;
+}
+
+/* Component primitives — Notion/Linear-flavoured: hairline borders, no shadows. */
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+.card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.6rem;
+}
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  margin-bottom: 0.15rem;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.ctl {
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.ctl:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.seg {
+  padding: 0.45rem 0.7rem;
+  font-size: 0.8rem;
+  background: transparent;
+  border: 0;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.seg + .seg {
+  border-left: 1px solid var(--color-line);
+}
+.seg.is-active {
+  background: #efeeeb;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.th {
+  position: sticky;
+  top: 0;
+  background: var(--color-card);
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+.th-sort {
+  cursor: pointer;
+  user-select: none;
+}
+.td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-line);
 }

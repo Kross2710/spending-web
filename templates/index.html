@@ -7,103 +7,122 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="bg-app-bg text-ink">
-  <header class="sticky top-0 z-10 flex items-center justify-between gap-3 flex-wrap px-5 py-3.5 bg-card border-b border-line shadow-sm">
-    <h1 class="text-[1.35rem] font-bold text-ink">💰 Chi tiêu</h1>
-    <div class="flex gap-3 flex-wrap items-center">
-      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Tháng:
-        <select id="month-select" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink"></select>
-      </label>
-      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Bank:
-        <select id="bank-select" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
-          <option value="all">Tất cả</option>
-          <option value="MBB">MBB</option>
-          <option value="VietinBank">VietinBank</option>
-        </select>
-      </label>
-      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Danh mục:
-        <select id="category-select" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
-          <option value="all">Tất cả</option>
-        </select>
-      </label>
-      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Người nhận:
-        <input type="text" id="merchant-search" placeholder="Tìm..." autocomplete="off" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
-      </label>
-      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Từ ngày:
-        <input type="date" id="date-from" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
-      </label>
-      <label class="text-[0.85rem] text-muted flex items-center gap-1.5">Đến ngày:
-        <input type="date" id="date-to" class="text-[0.9rem] px-2.5 py-1.5 border border-line rounded-lg bg-card text-ink">
-      </label>
+  <header class="sticky top-0 z-10 bg-card/90 backdrop-blur border-b border-line">
+    <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <h1 class="text-[1.05rem] font-bold tracking-tight mr-1">Chi tiêu</h1>
+      <select id="month-select" class="ctl" aria-label="Tháng"></select>
+      <div id="bank-segment" class="flex rounded-lg border border-line overflow-hidden" role="group" aria-label="Bank">
+        <button type="button" data-bank="all" class="seg is-active" aria-pressed="true">Tất cả</button>
+        <button type="button" data-bank="MBB" class="seg" aria-pressed="false">MBB</button>
+        <button type="button" data-bank="VietinBank" class="seg" aria-pressed="false">VietinBank</button>
+      </div>
+      <input type="text" id="merchant-search" placeholder="Tìm người nhận…" autocomplete="off" class="ctl w-[190px]" aria-label="Tìm người nhận">
+      <button type="button" id="filter-toggle" class="ctl inline-flex items-center gap-1.5" aria-expanded="false" aria-controls="filter-panel">
+        Lọc
+        <span id="filter-count" class="min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-ink text-white text-[0.68rem] font-semibold leading-none inline-flex items-center justify-center num" hidden></span>
+      </button>
+    </div>
+    <div id="filter-panel" hidden class="border-t border-line">
+      <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8rem] text-muted">
+        <label class="flex items-center gap-1.5">Danh mục
+          <select id="category-select" class="ctl">
+            <option value="all">Tất cả</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-1.5">Từ
+          <input type="date" id="date-from" class="ctl">
+        </label>
+        <label class="flex items-center gap-1.5">Đến
+          <input type="date" id="date-to" class="ctl">
+        </label>
+        <button type="button" id="filter-clear" class="text-[0.8rem] text-muted underline underline-offset-2 hover:text-ink">Xóa lọc</button>
+      </div>
     </div>
   </header>
 
-  <main class="max-w-[1000px] mx-auto p-5 grid gap-4">
-    <section class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5" id="summary-cards"></section>
-
-    <section class="bg-card border border-line rounded-xl p-4 shadow-sm" aria-labelledby="income-heading" lang="en">
-      <h2 id="income-heading" class="text-[1rem] font-semibold text-ink mb-1">MBB income</h2>
-      <p class="text-[0.85rem] text-muted">Totals and transactions use the selected month, bank and dates. Category and recipient filters apply to spending only.</p>
-      <p id="income-bank-note" class="text-[0.85rem] font-semibold text-ink" role="status"></p>
-      <p id="income-coverage-note" class="text-[0.85rem] text-muted" aria-live="polite"></p>
-      <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 py-2.5" aria-live="polite">
-        <div><dt class="text-[0.8rem] text-muted">Total observed income</dt><dd id="income-total" class="text-[1.5rem] font-bold text-ink">—</dd></div>
-        <div><dt class="text-[0.8rem] text-muted">Observed income minus spending (MBB selection only)</dt><dd id="income-difference" class="text-[1.5rem] font-bold text-ink">—</dd></div>
-      </dl>
-    </section>
-
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="bg-card border border-line rounded-xl p-4 shadow-sm">
-        <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Tổng quan theo danh mục — <span id="month-label-donut"></span></h2>
-        <div class="h-[280px] relative"><canvas id="donut-chart"></canvas></div>
+  <main class="max-w-[1000px] mx-auto px-4 py-4 grid gap-3">
+    <section class="card" aria-label="Tổng quan">
+      <div class="flex flex-wrap items-end gap-x-10 gap-y-4">
+        <div>
+          <div class="stat-label">Tổng chi tiêu <span id="summary-month" class="normal-case"></span></div>
+          <div id="stat-total" class="text-[2rem] leading-none font-bold tracking-tight num">—</div>
+        </div>
+        <div class="w-px self-stretch bg-line hidden sm:block" aria-hidden="true"></div>
+        <div class="flex flex-wrap gap-x-8 gap-y-3">
+          <div>
+            <div class="stat-label">Giao dịch</div>
+            <div id="stat-count" class="text-[1.1rem] font-semibold num">—</div>
+          </div>
+          <div>
+            <div class="stat-label">TB / giao dịch</div>
+            <div id="stat-avg" class="text-[1.1rem] font-semibold num">—</div>
+          </div>
+          <div>
+            <div class="stat-label">Danh mục lớn nhất</div>
+            <div id="stat-top" class="text-[1.1rem] font-semibold">—</div>
+            <div id="stat-top-amount" class="stat-label num"></div>
+          </div>
+        </div>
       </div>
-      <div class="bg-card border border-line rounded-xl p-4 shadow-sm">
-        <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Tổng theo danh mục — <span id="month-label"></span></h2>
-        <div class="h-[280px] relative"><canvas id="category-chart"></canvas></div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="card">
+        <h2 class="card-title">Theo danh mục <span id="month-label" class="font-normal text-muted"></span></h2>
+        <div class="h-[300px] relative"><canvas id="category-chart" role="img" aria-label="Chi tiêu theo danh mục"></canvas></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Xu hướng qua các tháng</h2>
+        <div class="h-[300px] relative"><canvas id="trend-chart" role="img" aria-label="Chi tiêu qua các tháng"></canvas></div>
       </div>
     </section>
 
-    <section class="bg-card border border-line rounded-xl p-4 shadow-sm">
-      <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Xu hướng qua các tháng</h2>
-      <div class="h-[280px] relative"><canvas id="trend-chart"></canvas></div>
-    </section>
-
-    <section id="income-trend-section" class="bg-card border border-line rounded-xl p-4 shadow-sm" aria-labelledby="income-trend-heading" lang="en" hidden>
-      <h2 id="income-trend-heading" class="text-[1rem] font-semibold text-ink mb-1">Monthly MBB spending and income</h2>
-      <p id="income-trend-note" class="text-[0.85rem] text-muted mb-3.5">Shows observed amounts across all months, regardless of the selected month, dates, category or recipient. Gaps indicate no recorded amount; coverage may be incomplete.</p>
-      <div class="h-[280px] relative"><canvas id="income-trend-chart" role="img" aria-labelledby="income-trend-heading" aria-describedby="income-trend-note"></canvas></div>
-    </section>
-
-    <section class="bg-card border border-line rounded-xl p-4 shadow-sm">
-      <h2 class="text-[1rem] font-semibold text-ink mb-3.5">Giao dịch — <span id="month-label-2"></span></h2>
-      <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
-        <table id="txn-table" class="w-full border-collapse text-[0.88rem]">
+    <section class="card" aria-labelledby="income-heading">
+      <h2 id="income-heading" class="card-title">Thu nhập — MBB <span id="month-label-3" class="font-normal text-muted"></span></h2>
+      <p class="text-[0.78rem] text-muted mb-3">Tổng theo tháng, bank và khoảng ngày đã chọn; bộ lọc danh mục và người nhận chỉ áp dụng cho chi tiêu.</p>
+      <div class="flex flex-wrap gap-x-10 gap-y-3 mb-2">
+        <div>
+          <div class="stat-label">Thu nhập đã ghi nhận</div>
+          <div id="income-total" class="text-[1.4rem] font-bold num">—</div>
+        </div>
+        <div>
+          <div class="stat-label">Chênh lệch (thu nhập − chi tiêu MBB)</div>
+          <div id="income-difference" class="text-[1.4rem] font-bold num">—</div>
+        </div>
+      </div>
+      <p id="income-bank-note" class="text-[0.78rem] font-semibold" role="status"></p>
+      <p id="income-coverage-note" class="text-[0.78rem] text-muted mb-4" aria-live="polite"></p>
+      <h3 class="text-[0.85rem] font-semibold mb-0.5">Hoàn tiền & ghi nhận khác</h3>
+      <p class="text-[0.78rem] text-muted mb-2">Liệt kê riêng, không tính vào thu nhập.</p>
+      <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
+        <table class="w-full border-collapse text-[0.85rem]" aria-labelledby="income-heading">
           <thead>
             <tr>
-              <th data-sort="date" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Date<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
-              <th data-sort="merchant" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Người nhận<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
-              <th data-sort="category" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Danh mục<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
-              <th data-sort="bank" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Bank<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
-              <th data-sort="amount" class="text-left px-3 py-2.5 text-muted font-semibold text-[0.78rem] uppercase tracking-tight border-b border-line sticky top-0 bg-card cursor-pointer select-none">Số tiền<span class="sort-indicator text-muted text-[0.7rem]"></span></th>
-            </tr>
-          </thead>
-          <tbody id="txn-body"></tbody>
-        </table>
-      </div>
-    </section>
-    <section class="bg-card border border-line rounded-xl p-4 shadow-sm" aria-labelledby="credits-heading" lang="en">
-      <h2 id="credits-heading" class="text-[1rem] font-semibold text-ink mb-1">MBB income and other credits</h2>
-      <p class="text-[0.85rem] text-muted">Refunds, repayments and pending credits are listed separately and do not count as income.</p>
-      <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
-        <table class="w-full border-collapse text-[0.88rem]" aria-labelledby="credits-heading">
-          <thead>
-            <tr>
-              <th scope="col" class="text-left px-3 py-2.5 text-muted border-b border-line sticky top-0 bg-card">Date</th>
-              <th scope="col" class="text-left px-3 py-2.5 text-muted border-b border-line sticky top-0 bg-card">Type</th>
-              <th scope="col" class="text-left px-3 py-2.5 text-muted border-b border-line sticky top-0 bg-card">Bank</th>
-              <th scope="col" class="text-left px-3 py-2.5 text-muted border-b border-line sticky top-0 bg-card">Amount</th>
+              <th scope="col" class="th">Ngày</th>
+              <th scope="col" class="th">Loại</th>
+              <th scope="col" class="th">Bank</th>
+              <th scope="col" class="th text-right">Số tiền</th>
             </tr>
           </thead>
           <tbody id="income-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Giao dịch <span id="month-label-2" class="font-normal text-muted"></span></h2>
+      <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+        <table id="txn-table" class="w-full border-collapse text-[0.85rem]">
+          <thead>
+            <tr>
+              <th data-sort="date" class="th th-sort">Ngày<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="merchant" class="th th-sort">Người nhận<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="category" class="th th-sort">Danh mục<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="bank" class="th th-sort">Bank<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="amount" class="th th-sort text-right">Số tiền<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+            </tr>
+          </thead>
+          <tbody id="txn-body"></tbody>
         </table>
       </div>
     </section>
