@@ -66,7 +66,11 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 @app.get("/", response_class=HTMLResponse)
 async def index():
     template = (BASE_DIR / "templates" / "index.html").read_text(encoding="utf-8")
-    return HTMLResponse(template)
+    # Cache-bust asset URLs so browsers never run stale JS/CSS after a redeploy.
+    v = str(max((BASE_DIR / "static" / f).stat().st_mtime for f in ("app.js", "style.css")))
+    template = template.replace("/static/style.css", f"/static/style.css?v={v}")
+    template = template.replace("/static/app.js", f"/static/app.js?v={v}")
+    return HTMLResponse(template, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/ledger")
