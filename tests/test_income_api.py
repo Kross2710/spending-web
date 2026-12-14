@@ -6,8 +6,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import main
-from starlette.requests import Request
-from fastapi import HTTPException
 
 
 class IncomeAPITest(unittest.TestCase):
@@ -22,14 +20,8 @@ class IncomeAPITest(unittest.TestCase):
             self.assertEqual(rows[0]['ref'], 'id-1')
             self.assertNotIn('PRIVATE', repr(rows))
 
-    def test_coverage_requires_auth(self):
-        req = Request({'type': 'http', 'headers': []})
-        with self.assertRaises(HTTPException) as error:
-            asyncio.run(main.api_income_coverage(req))
-        self.assertEqual(error.exception.status_code, 401)
-
     def test_missing_coverage_does_not_imply_zero(self):
         with tempfile.TemporaryDirectory() as directory:
-            with patch.object(main, 'DATA_DIR', directory), patch.object(main, 'check_auth'):
-                res = asyncio.run(main.api_income_coverage(None))
+            with patch.object(main, 'DATA_DIR', directory):
+                res = asyncio.run(main.api_income_coverage())
             self.assertEqual(json.loads(res.body), {'months': {}})
