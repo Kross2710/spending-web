@@ -24,13 +24,15 @@ def _normalize_date(value: str) -> str:
         return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
     return d
 
-from fastapi import FastAPI
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = "/home/kross/.hermes/data/spending"
 LEDGER = os.path.join(DATA_DIR, "ledger.csv")
+# The catch-all bucket the /transfers page attributes row by row.
+BUCKET = "Chuyển khoản chung"
 
 
 def load_ledger():
@@ -63,14 +65,56 @@ app = FastAPI(title="Spending Dashboard")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 
+def _render_page(template_name: str, assets: tuple[str, ...]) -> HTMLResponse:
+    template = (BASE_DIR / "templates" / template_name).read_text(encoding="utf-8")
+    # Cache-bust asset URLs so browsers never run stale JS/CSS after a redeploy.
+    v = str(max((BASE_DIR / "static" / name).stat().st_mtime for name in assets))
+    for name in assets:
+        template = template.replace(f"/static/{name}", f"/static/{name}?v={v}")
+    return HTMLResponse(template, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index():
-    template = (BASE_DIR / "templates" / "index.html").read_text(encoding="utf-8")
-    # Cache-bust asset URLs so browsers never run stale JS/CSS after a redeploy.
-    v = str(max((BASE_DIR / "static" / f).stat().st_mtime for f in ("app.js", "style.css")))
-    template = template.replace("/static/style.css", f"/static/style.css?v={v}")
-    template = template.replace("/static/app.js", f"/static/app.js?v={v}")
-    return HTMLResponse(template, headers={"Cache-Control": "no-store"})
+    return _render_page("index.html", ("style.css", "app.js"))
+
+
+@app.get("/transfers", response_class=HTMLResponse)
+async def transfers():
+    return _render_page("transfers.html", ("style.css", "transfers.js"))
+
+
+@app.post("/api/assign")
+async def api_assign(payload: dict = Body(...)):
+    merchant = str(payload.get("merchant") or "").strip()
+    bank = str(payload.get("bank") or "").strip()
+    category = str(payload.get("category") or "").strip()
+    if not merchant or not bank or not category:
+        raise HTTPException(status_code=400, detail="merchant, bank and category are required")
+    allowed = {row["category"] for row in load_ledger() if row["type"] == "spend"} - {BUCKET}
+    if category not in allowed:
+        raise HTTPException(status_code=400, detail="Unknown category")
+    return {"updated": ledger.assign_category(LEDGER, merchant, bank, category, BUCKET)}
+
+
+@app.post("/api/exclude")
+async def api_exclude(payload: dict = Body(...)):
+    return await _toggle_type(payload, True)
+
+
+@app.post("/api/restore")
+async def api_restore(payload: dict = Body(...)):
+    return await _toggle_type(payload, False)
+
+
+async def _toggle_type(payload: dict, excluded: bool) -> dict:
+    merchant = str(payload.get("merchant") or "").strip()
+    bank = str(payload.get("bank") or "").strip()
+    row_date = str(payload.get("date") or "").strip()
+    amount = payload.get("amount")
+    if not merchant or not bank or not row_date or amount is None:
+        raise HTTPException(status_code=400, detail="date, merchant, bank and amount are required")
+    return {"updated": ledger.set_excluded(LEDGER, merchant, bank, row_date, amount, excluded)}
 
 
 @app.get("/api/ledger")

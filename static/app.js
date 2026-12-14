@@ -8,6 +8,7 @@ let sortState = { key: 'amount', dir: 'desc' };
 let bankState = 'all';
 const categoryColor = new Map();
 
+const BUCKET = 'Chuyển khoản chung';
 const CATEGORY_COLORS = ['#0f766e', '#b45309', '#0369a1', '#be123c', '#4d7c0f', '#78716c'];
 const INCOME_BANK = 'MBB';
 const CREDIT_TYPES = new Map([
@@ -191,7 +192,12 @@ function render() {
   document.getElementById('stat-total').textContent = formatVND(total);
   document.getElementById('stat-count').textContent = count.toLocaleString('vi-VN');
   document.getElementById('stat-avg').textContent = count ? formatVND(Math.round(total / count)) : '—';
-  document.getElementById('stat-top').textContent = topCat ? topCat[0] : '—';
+  const topEl = document.getElementById('stat-top');
+  if (topCat && topCat[0] === BUCKET) {
+    topEl.innerHTML = `<a href="/transfers" class="underline decoration-dotted underline-offset-2">${escapeHtml(BUCKET)} →</a>`;
+  } else {
+    topEl.textContent = topCat ? topCat[0] : '—';
+  }
   document.getElementById('stat-top-amount').textContent = topCat ? formatVND(topCat[1]) : '';
 
   const monthText = month ? formatMonth(month) : '';
@@ -210,6 +216,7 @@ function render() {
   // Category charts use the scope (month + bank) so they always show the full breakdown.
   const scopeByCat = {};
   scopeRows.forEach(r => scopeByCat[r.category] = (scopeByCat[r.category] || 0) + r.amount);
+  document.getElementById('bucket-link').hidden = !scopeByCat[BUCKET];
   renderCategoryChart(scopeByCat);
   renderTrendChart(bank);
   renderTable(filtered);

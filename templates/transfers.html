@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chuyển khoản — Chi tiêu</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bg-app-bg text-ink">
+  <header class="sticky top-0 z-10 bg-card/90 backdrop-blur border-b border-line">
+    <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex items-center gap-3">
+      <a href="/" class="text-[0.85rem] text-muted hover:text-ink">← Chi tiêu</a>
+      <h1 class="text-[1.05rem] font-bold tracking-tight">Chuyển khoản chưa phân loại</h1>
+    </div>
+  </header>
+
+  <main class="max-w-[1000px] mx-auto px-4 py-4 grid gap-3">
+    <p id="flash" class="text-[0.8rem] font-semibold text-accent" role="status" hidden></p>
+
+    <section class="card">
+      <div id="summary" class="font-semibold num">—</div>
+      <p class="text-[0.78rem] text-muted mt-1">Gán category cho từng người nhận một lần — các dòng còn lại của người đó được gán theo, lần sau hệ thống tự gợi ý từ các dòng đã gán.</p>
+    </section>
+
+    <div id="recipients" class="grid gap-3"></div>
+
+    <section class="card">
+      <h2 class="card-title">Đã loại trừ (<span id="excluded-count" class="num">0</span>)</h2>
+      <div id="excluded-list"></div>
+    </section>
+  </main>
+
+  <script src="/static/transfers.js"></script>
+</body>
+</html>

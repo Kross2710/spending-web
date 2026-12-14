@@ -138,3 +138,52 @@ def review(path, ref, kind):
         hits[0]['type'] = kind
         write(path, rows)
         return hits[0]['date'][:7]
+
+
+def _snapshot_once(path):
+    """Copy the live ledger once per day before the first web write."""
+    backup = path.with_name(path.name + f".bak-web-{date.today():%Y-%m-%d}")
+    if not backup.exists():
+        with path.open('rb') as src, os.fdopen(os.open(backup, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'wb') as dst:
+            shutil.copyfileobj(src, dst)
+
+
+def _amount_key(value):
+    try:
+        return Decimal(str(value).replace(',', ''))
+    except InvalidOperation:
+        return None
+
+
+def assign_category(path, merchant, bank, category, bucket='Chuyển khoản chung'):
+    """Attribute every unattributed spend row of one recipient; snapshot first."""
+    with locked(path) as path:
+        rows = read(path)
+        changed = 0
+        for row in rows:
+            if row['type'] == 'spend' and row['merchant'] == merchant and row['bank'] == bank and row['category'] == bucket:
+                row['category'] = category
+                changed += 1
+        if changed:
+            _snapshot_once(path)
+            write(path, rows)
+        return changed
+
+
+def set_excluded(path, merchant, bank, row_date, amount, excluded):
+    """Toggle type between spend and excluded on exact-matching rows."""
+    wanted = 'excluded' if excluded else 'spend'
+    current = 'spend' if excluded else 'excluded'
+    key = _amount_key(amount)
+    with locked(path) as path:
+        rows = read(path)
+        changed = 0
+        for row in rows:
+            if (row['type'] == current and row['merchant'] == merchant and row['bank'] == bank
+                    and row['date'] == row_date and key is not None and _amount_key(row['amount']) == key):
+                row['type'] = wanted
+                changed += 1
+        if changed:
+            _snapshot_once(path)
+            write(path, rows)
+        return changed

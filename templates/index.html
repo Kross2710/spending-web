@@ -68,7 +68,9 @@
 
     <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div class="card">
-        <h2 class="card-title">Theo danh mục <span id="month-label" class="font-normal text-muted"></span></h2>
+        <h2 class="card-title">Theo danh mục <span id="month-label" class="font-normal text-muted"></span>
+          <a id="bucket-link" href="/transfers" class="text-[0.78rem] font-normal text-muted hover:text-ink underline underline-offset-2" hidden>Chuyển khoản chung →</a>
+        </h2>
         <div class="h-[300px] relative"><canvas id="category-chart" role="img" aria-label="Chi tiêu theo danh mục"></canvas></div>
       </div>
       <div class="card">
