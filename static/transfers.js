@@ -62,8 +62,8 @@ function render() {
           <div class="font-semibold">${escapeHtml(g.merchant)}</div>
           <div class="stat-label num">${g.rows.length} giao dịch · ${formatVND(g.total)}${g.bank ? ' · ' + escapeHtml(g.bank) : ''}</div>
         </div>
-        <div class="flex items-center gap-2">
-          <select class="ctl" id="cat-${i}" aria-label="Category cho ${escapeHtml(g.merchant)}">
+        <div class="flex flex-wrap items-center gap-2">
+          <select class="ctl flex-1 min-w-0 sm:flex-none" id="cat-${i}" aria-label="Category cho ${escapeHtml(g.merchant)}">
             ${categories.map(c => `<option value="${escapeHtml(c)}"${c === suggested ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('')}
           </select>
           <button type="button" class="ctl font-semibold" onclick="assign(${i})">Gán tất cả</button>
@@ -74,9 +74,9 @@ function render() {
         <div class="mt-2">
           ${g.rows.map((r, ri) => `
           <div class="flex items-center justify-between gap-2 text-[0.85rem] border-b border-line py-1.5 last:border-b-0">
-            <span class="num text-muted whitespace-nowrap">${escapeHtml(r.date)}</span>
-            <span class="num font-semibold">${formatVND(r.amount)}</span>
-            <button type="button" class="text-[0.75rem] text-muted underline underline-offset-2 hover:text-ink" onclick="excludeRow(${i}, ${ri})">Loại trừ</button>
+            <span class="num text-muted whitespace-nowrap shrink-0">${escapeHtml(r.date)}</span>
+            <span class="num font-semibold shrink-0">${formatVND(r.amount)}</span>
+            <button type="button" class="text-[0.75rem] text-muted underline underline-offset-2 hover:text-ink shrink-0" onclick="excludeRow(${i}, ${ri})">Loại trừ</button>
           </div>`).join('')}
         </div>
       </details>
@@ -87,10 +87,10 @@ function render() {
   document.getElementById('excluded-list').innerHTML = currentExcluded.length
     ? currentExcluded.map((r, i) => `
       <div class="flex items-center justify-between gap-2 text-[0.85rem] border-b border-line py-1.5 last:border-b-0">
-        <span class="num text-muted whitespace-nowrap">${escapeHtml(r.date)}</span>
-        <span class="overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.merchant)}</span>
-        <span class="num font-semibold">${formatVND(r.amount)}</span>
-        <button type="button" class="text-[0.75rem] text-muted underline underline-offset-2 hover:text-ink" onclick="restoreRow(${i})">Hoàn nguyên</button>
+        <span class="num text-muted whitespace-nowrap shrink-0">${escapeHtml(r.date)}</span>
+        <span class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-center">${escapeHtml(r.merchant)}</span>
+        <span class="num font-semibold shrink-0">${formatVND(r.amount)}</span>
+        <button type="button" class="text-[0.75rem] text-muted underline underline-offset-2 hover:text-ink shrink-0" onclick="restoreRow(${i})">Hoàn nguyên</button>
       </div>`).join('')
     : '<p class="text-[0.85rem] text-muted">Chưa có giao dịch nào bị loại trừ.</p>';
 }

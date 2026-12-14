@@ -360,7 +360,7 @@ function renderTable(filtered) {
       <td class="td num whitespace-nowrap text-muted">${escapeHtml(r.date)}</td>
       <td class="td max-w-[300px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.merchant)}</td>
       <td class="td">${chipHtml(r.category)}</td>
-      <td class="td text-muted">${escapeHtml(r.bank)}</td>
+      <td class="td text-muted max-sm:hidden">${escapeHtml(r.bank)}</td>
       <td class="td text-right font-semibold num whitespace-nowrap">${formatVND(r.amount)}</td>
     </tr>`).join('')
     : `<tr><td colspan="5" class="td text-center text-muted py-6">Không có giao dịch khớp bộ lọc.</td></tr>`;

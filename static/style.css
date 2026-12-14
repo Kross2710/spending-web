@@ -252,9 +252,6 @@
   .w-2 {
     width: calc(var(--spacing) * 2);
   }
-  .w-\[190px\] {
-    width: 190px;
-  }
   .w-full {
     width: 100%;
   }
@@ -267,8 +264,14 @@
   .max-w-\[1000px\] {
     max-width: 1000px;
   }
+  .min-w-0 {
+    min-width: 0px;
+  }
   .min-w-\[1\.15rem\] {
     min-width: 1.15rem;
+  }
+  .flex-1 {
+    flex: 1;
   }
   .shrink-0 {
     flex-shrink: 0;
@@ -315,11 +318,11 @@
   .gap-x-4 {
     column-gap: calc(var(--spacing) * 4);
   }
-  .gap-x-8 {
-    column-gap: calc(var(--spacing) * 8);
+  .gap-x-6 {
+    column-gap: calc(var(--spacing) * 6);
   }
-  .gap-x-10 {
-    column-gap: calc(var(--spacing) * 10);
+  .gap-y-1 {
+    row-gap: var(--spacing);
   }
   .gap-y-2 {
     row-gap: calc(var(--spacing) * 2);
@@ -432,8 +435,8 @@
   .text-\[1\.05rem\] {
     font-size: 1.05rem;
   }
-  .text-\[2rem\] {
-    font-size: 2rem;
+  .text-\[1\.6rem\] {
+    font-size: 1.6rem;
   }
   .leading-none {
     --tw-leading: 1;
@@ -510,9 +513,65 @@
       color: var(--color-ink);
     }
   }
+  @media (width < 40rem) {
+    .max-sm\:order-3 {
+      order: 3;
+    }
+    .max-sm\:order-4 {
+      order: 4;
+    }
+    .max-sm\:order-5 {
+      order: 5;
+    }
+    .max-sm\:col-span-2 {
+      grid-column: span 2 / span 2;
+    }
+    .max-sm\:grid {
+      display: grid;
+    }
+    .max-sm\:hidden {
+      display: none;
+    }
+    .max-sm\:w-full {
+      width: 100%;
+    }
+    .max-sm\:min-w-0 {
+      min-width: 0px;
+    }
+    .max-sm\:flex-1 {
+      flex: 1;
+    }
+    .max-sm\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .max-sm\:grid-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .max-sm\:gap-2 {
+      gap: calc(var(--spacing) * 2);
+    }
+    .max-sm\:justify-self-start {
+      justify-self: flex-start;
+    }
+  }
   @media (width >= 40rem) {
     .sm\:block {
       display: block;
+    }
+    .sm\:w-\[190px\] {
+      width: 190px;
+    }
+    .sm\:flex-none {
+      flex: none;
+    }
+    .sm\:gap-x-8 {
+      column-gap: calc(var(--spacing) * 8);
+    }
+    .sm\:gap-x-10 {
+      column-gap: calc(var(--spacing) * 10);
+    }
+    .sm\:text-\[2rem\] {
+      font-size: 2rem;
     }
   }
   @media (width >= 48rem) {
@@ -590,6 +649,14 @@
 .td {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--color-line);
+}
+@media (max-width: 40rem) {
+  .ctl {
+    font-size: 1rem;
+  }
+}
+main > * {
+  min-width: 0;
 }
 @property --tw-border-style {
   syntax: "*";
