@@ -107,17 +107,17 @@ function bindEvents() {
     document.getElementById('date-to').value = '';
     render();
   });
-  document.querySelectorAll('#txn-table th[data-sort]').forEach(th => {
-    th.addEventListener('click', () => {
-      const key = th.dataset.sort;
-      if (sortState.key === key) {
-        sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        sortState.key = key;
-        sortState.dir = 'desc';
-      }
-      renderTable(currentFiltered);
-    });
+  const applySort = key => {
+    if (sortState.key === key) {
+      sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortState.key = key;
+      sortState.dir = 'desc';
+    }
+    renderTable(currentFiltered);
+  };
+  document.querySelectorAll('#txn-table th[data-sort], #txn-sortbar [data-sort]').forEach(el => {
+    el.addEventListener('click', () => applySort(el.dataset.sort));
   });
 }
 
@@ -364,11 +364,32 @@ function renderTable(filtered) {
       <td class="td text-right font-semibold num whitespace-nowrap">${formatVND(r.amount)}</td>
     </tr>`).join('')
     : `<tr><td colspan="5" class="td text-center text-muted py-6">Không có giao dịch khớp bộ lọc.</td></tr>`;
+  renderTxnList(sorted);
   updateSortIndicators();
 }
 
+// Mobile (<sm): two-line list rows instead of the table — merchant + amount on
+// line one, date · category · bank on line two. No horizontal scrolling.
+function renderTxnList(sorted) {
+  const el = document.getElementById('txn-list');
+  el.innerHTML = sorted.length
+    ? sorted.map(r => `
+    <div class="flex items-start justify-between gap-3 py-2 border-b border-line last:border-b-0">
+      <div class="min-w-0">
+        <div class="text-[0.9rem]">${escapeHtml(r.merchant)}</div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.75rem] text-muted mt-0.5">
+          <span class="num whitespace-nowrap">${escapeHtml(r.date)}</span>
+          ${chipHtml(r.category)}
+          <span class="whitespace-nowrap">${escapeHtml(r.bank)}</span>
+        </div>
+      </div>
+      <div class="font-semibold num whitespace-nowrap text-[0.9rem]">${formatVND(r.amount)}</div>
+    </div>`).join('')
+    : '<p class="text-[0.85rem] text-muted text-center py-4">Không có giao dịch khớp bộ lọc.</p>';
+}
+
 function updateSortIndicators() {
-  document.querySelectorAll('#txn-table th[data-sort]').forEach(th => {
+  document.querySelectorAll('#txn-table th[data-sort], #txn-sortbar [data-sort]').forEach(th => {
     const key = th.dataset.sort;
     const indicator = th.querySelector('.sort-indicator');
     if (!indicator) return;

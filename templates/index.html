@@ -113,7 +113,14 @@
 
     <section class="card">
       <h2 class="card-title">Giao dịch <span id="month-label-2" class="font-normal text-muted"></span></h2>
-      <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+      <div id="txn-sortbar" class="sm:hidden flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Sắp xếp giao dịch">
+        <button type="button" data-sort="date" class="ctl inline-flex items-center gap-1">Ngày<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
+        <button type="button" data-sort="merchant" class="ctl inline-flex items-center gap-1">Người nhận<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
+        <button type="button" data-sort="category" class="ctl inline-flex items-center gap-1">Danh mục<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
+        <button type="button" data-sort="amount" class="ctl inline-flex items-center gap-1">Số tiền<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
+      </div>
+      <div id="txn-list" class="sm:hidden" aria-label="Danh sách giao dịch"></div>
+      <div class="overflow-x-auto max-h-[480px] overflow-y-auto max-sm:hidden">
         <table id="txn-table" class="w-full border-collapse text-[0.85rem]">
           <thead>
             <tr>
