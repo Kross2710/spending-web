@@ -6,6 +6,8 @@ let charts = {};
 let currentFiltered = [];
 let sortState = { key: 'amount', dir: 'desc' };
 let bankState = 'all';
+const PAGE_SIZE = 50;
+let visibleCount = PAGE_SIZE;
 const categoryColor = new Map();
 
 const BUCKET = 'Chuyển khoản chung';
@@ -228,6 +230,7 @@ function render() {
   document.getElementById('bucket-link').hidden = !scopeByCat[BUCKET];
   renderCategoryChart(scopeByCat);
   renderTrendChart(bank);
+  visibleCount = PAGE_SIZE;
   renderTable(filtered);
   renderIncome(month, bank, dateFrom, dateTo);
   refreshIcons();
@@ -385,8 +388,9 @@ function renderTable(filtered) {
     }
     return sortState.dir === 'asc' ? cmp : -cmp;
   });
+  const shown = sorted.slice(0, visibleCount);
   body.innerHTML = sorted.length
-    ? sorted.map(r => `
+    ? shown.map(r => `
     <tr class="hover:bg-app-bg/70">
       <td class="td num whitespace-nowrap text-muted">${escapeHtml(r.date)}</td>
       <td class="td max-w-[300px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.merchant)}</td>
@@ -395,7 +399,8 @@ function renderTable(filtered) {
       <td class="td text-right font-semibold num whitespace-nowrap">${formatVND(r.amount)}</td>
     </tr>`).join('')
     : `<tr><td colspan="5" class="td text-center text-muted py-6">Không có giao dịch khớp bộ lọc.</td></tr>`;
-  renderTxnList(sorted);
+  renderTxnList(shown);
+  renderTxnMore(sorted.length);
   updateSortIndicators();
 }
 
@@ -417,6 +422,22 @@ function renderTxnList(sorted) {
       <div class="font-semibold num whitespace-nowrap text-[0.9rem]">${formatVND(r.amount)}</div>
     </div>`).join('')
     : '<p class="text-[0.85rem] text-muted text-center py-4">Không có giao dịch khớp bộ lọc.</p>';
+}
+
+// The table + mobile list render at most `visibleCount` rows; this expands the
+// window. Reset on filter change (render), kept across sorts (applySort).
+function renderTxnMore(total) {
+  const wrap = document.getElementById('txn-more');
+  if (!wrap) return;
+  const remaining = total - Math.min(visibleCount, total);
+  if (!total || remaining <= 0) { wrap.innerHTML = ''; return; }
+  const next = Math.min(PAGE_SIZE, remaining);
+  wrap.innerHTML = `<button type="button" class="ctl text-[0.78rem]" id="txn-more-btn"><i data-lucide="chevron-down" class="icon"></i> Hiện thêm ${next} · còn ${remaining.toLocaleString('vi-VN')}</button>`;
+  document.getElementById('txn-more-btn').addEventListener('click', () => {
+    visibleCount += PAGE_SIZE;
+    renderTable(currentFiltered);
+  });
+  refreshIcons();
 }
 
 function updateSortIndicators() {
