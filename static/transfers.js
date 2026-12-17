@@ -138,4 +138,4 @@ async function restoreRow(i) {
   if (result) await load();
 }
 
-load();
+load().then(() => { if (window.lucide) lucide.createIcons(); });

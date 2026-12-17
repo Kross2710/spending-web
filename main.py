@@ -84,6 +84,11 @@ async def transfers():
     return _render_page("transfers.html", ("style.css", "transfers.js"))
 
 
+@app.get("/dashboard", response_class=HTMLResponse)
+async def dashboard():
+    return _render_page("dashboard.html", ("style.css", "dashboard.js"))
+
+
 @app.post("/api/assign")
 async def api_assign(payload: dict = Body(...)):
     merchant = str(payload.get("merchant") or "").strip()
@@ -105,6 +110,19 @@ async def api_exclude(payload: dict = Body(...)):
 @app.post("/api/restore")
 async def api_restore(payload: dict = Body(...)):
     return await _toggle_type(payload, False)
+
+
+@app.post("/api/review-pending")
+async def api_review_pending(payload: dict = Body(...)):
+    ref = str(payload.get("ref") or "").strip()
+    kind = str(payload.get("kind") or "").strip()
+    if not ref or kind not in {"income", "refund", "repayment", "excluded"}:
+        raise HTTPException(status_code=400, detail="ref and kind (income|refund|repayment|excluded) are required")
+    try:
+        month = ledger.review(LEDGER, ref, kind)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return JSONResponse({"ok": True, "month": month}, headers={'Cache-Control': 'no-store'})
 
 
 async def _toggle_type(payload: dict, excluded: bool) -> dict:

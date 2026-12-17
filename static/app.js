@@ -22,7 +22,13 @@ function assignCategoryColors(categories) {
   categories.forEach((c, i) => categoryColor.set(c, CATEGORY_COLORS[i % CATEGORY_COLORS.length]));
 }
 
+async function refreshIcons() { if (window.lucide) lucide.createIcons(); }
+
 async function load() {
+  const monthSel = document.getElementById('month-select');
+  const catSel = document.getElementById('category-select');
+  const prevMonth = monthSel.value;
+  const prevCat = catSel.value;
   const coverage = loadIncomeCoverage();
   const res = await fetch('/api/ledger');
   if (!res.ok) {
@@ -36,9 +42,12 @@ async function load() {
   const months = [...new Set([...rows.map(r => r.date.slice(0, 7)), ...incomeCoverage.keys()])]
     .filter(m => MONTH_KEY.test(m)).sort().reverse();
   populateMonthSelect(months);
+  // Keep the user's filter choices across reloads (e.g. after reviewing a pending row).
+  if (prevMonth && months.includes(prevMonth)) monthSel.value = prevMonth;
   const categories = [...new Set(spendingRows.map(r => r.category).filter(Boolean))].sort();
   assignCategoryColors(categories);
   populateCategorySelect(categories);
+  if (prevCat && [...catSel.options].some(o => o.value === prevCat)) catSel.value = prevCat;
   bindEvents();
   render();
 }
@@ -221,6 +230,7 @@ function render() {
   renderTrendChart(bank);
   renderTable(filtered);
   renderIncome(month, bank, dateFrom, dateTo);
+  refreshIcons();
 }
 
 function observedTotal(records) {
@@ -252,9 +262,30 @@ function renderIncome(month, bank, dateFrom, dateTo) {
         <td class="td num whitespace-nowrap text-muted">${escapeHtml(r.date)}</td>
         <td class="td">${CREDIT_TYPES.get(r.type)}</td>
         <td class="td text-muted">${INCOME_BANK}</td>
+        <td class="td max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.merchant || '—')}</td>
         <td class="td text-right font-semibold num whitespace-nowrap">${formatVND(r.amount)}</td>
+        <td class="td">${r.type === 'pending' && r.ref ? `
+          <div class="flex flex-wrap gap-1">
+            <button type="button" class="ctl text-[0.72rem] px-1.5 py-0.5" onclick="reviewRow('${escapeHtml(r.ref)}','income')"><i data-lucide="arrow-down-left" class="icon"></i> Thu nhập</button>
+            <button type="button" class="ctl text-[0.72rem] px-1.5 py-0.5" onclick="reviewRow('${escapeHtml(r.ref)}','refund')"><i data-lucide="undo-2" class="icon"></i> Hoàn tiền</button>
+            <button type="button" class="ctl text-[0.72rem] px-1.5 py-0.5" onclick="reviewRow('${escapeHtml(r.ref)}','repayment')"><i data-lucide="hand-coins" class="icon"></i> Hoàn nợ</button>
+            <button type="button" class="ctl text-[0.72rem] px-1.5 py-0.5" onclick="reviewRow('${escapeHtml(r.ref)}','excluded')"><i data-lucide="x" class="icon"></i> Bỏ qua</button>
+          </div>` : ''}</td>
       </tr>`).join('')
-    : `<tr><td colspan="4" class="td text-center text-muted py-5">Chưa có giao dịch hoàn tiền/ghi nhận cho lựa chọn này.</td></tr>`;
+    : `<tr><td colspan="6" class="td text-center text-muted py-5">Chưa có giao dịch hoàn tiền/ghi nhận cho lựa chọn này.</td></tr>`;
+}
+
+async function reviewRow(ref, kind) {
+  const res = await fetch('/api/review-pending', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref, kind }),
+  });
+  if (!res.ok) {
+    alert('Không ghi nhận được khoản này — có thể đã được xử lý trước đó. Tải lại trang để cập nhật.');
+    return;
+  }
+  await load();
 }
 
 function renderTrendChart(bank) {

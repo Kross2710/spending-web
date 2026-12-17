@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chi tiêu</title>
   <link rel="stylesheet" href="/static/style.css">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
 </head>
 <body class="bg-app-bg text-ink">
   <header class="sticky top-0 z-10 bg-card/90 backdrop-blur border-b border-line">
     <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <h1 class="text-[1.05rem] font-bold tracking-tight mr-1">Chi tiêu</h1>
+      <h1 class="text-[1.05rem] font-bold tracking-tight mr-1"><i data-lucide="wallet" class="icon"></i> Chi tiêu</h1>
+      <a href="/dashboard" class="text-[0.78rem] font-normal text-muted hover:text-ink underline underline-offset-2 mr-1">Dashboard</a>
       <select id="month-select" class="ctl max-sm:flex-1 max-sm:min-w-0" aria-label="Tháng"></select>
       <div id="bank-segment" class="flex rounded-lg border border-line overflow-hidden max-sm:order-4 max-sm:grid max-sm:w-full max-sm:grid-cols-3" role="group" aria-label="Bank">
         <button type="button" data-bank="all" class="seg is-active" aria-pressed="true">Tất cả</button>
@@ -68,19 +70,19 @@
 
     <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div class="card">
-        <h2 class="card-title">Theo danh mục <span id="month-label" class="font-normal text-muted"></span>
+        <h2 class="card-title"><i data-lucide="chart-pie" class="icon"></i> Theo danh mục <span id="month-label" class="font-normal text-muted"></span>
           <a id="bucket-link" href="/transfers" class="text-[0.78rem] font-normal text-muted hover:text-ink underline underline-offset-2" hidden>Chuyển khoản chung →</a>
         </h2>
         <div class="h-[300px] relative"><canvas id="category-chart" role="img" aria-label="Chi tiêu theo danh mục"></canvas></div>
       </div>
       <div class="card">
-        <h2 class="card-title">Xu hướng qua các tháng</h2>
+        <h2 class="card-title"><i data-lucide="chart-column" class="icon"></i> Xu hướng qua các tháng</h2>
         <div class="h-[300px] relative"><canvas id="trend-chart" role="img" aria-label="Chi tiêu qua các tháng"></canvas></div>
       </div>
     </section>
 
     <section class="card" aria-labelledby="income-heading">
-      <h2 id="income-heading" class="card-title">Thu nhập — MBB <span id="month-label-3" class="font-normal text-muted"></span></h2>
+      <h2 id="income-heading" class="card-title"><i data-lucide="trending-up" class="icon"></i> Thu nhập — MBB <span id="month-label-3" class="font-normal text-muted"></span></h2>
       <p class="text-[0.78rem] text-muted mb-3">Tổng theo tháng, bank và khoảng ngày đã chọn; bộ lọc danh mục và người nhận chỉ áp dụng cho chi tiêu.</p>
       <div class="flex flex-wrap gap-x-6 gap-y-3 sm:gap-x-10 mb-2">
         <div>
@@ -94,8 +96,8 @@
       </div>
       <p id="income-bank-note" class="text-[0.78rem] font-semibold" role="status"></p>
       <p id="income-coverage-note" class="text-[0.78rem] text-muted mb-4" aria-live="polite"></p>
-      <h3 class="text-[0.85rem] font-semibold mb-0.5">Hoàn tiền & ghi nhận khác</h3>
-      <p class="text-[0.78rem] text-muted mb-2">Liệt kê riêng, không tính vào thu nhập.</p>
+      <h3 class="text-[0.85rem] font-semibold mb-0.5"><i data-lucide="undo-2" class="icon"></i> Hoàn tiền & ghi nhận khác</h3>
+      <p class="text-[0.78rem] text-muted mb-2">Liệt kê riêng, không tính vào thu nhập. Dòng "Chờ ghi nhận" có nút để xác nhận: Thu nhập / Hoàn tiền / Hoàn nợ / Bỏ qua.</p>
       <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
         <table class="w-full border-collapse text-[0.85rem]" aria-labelledby="income-heading">
           <thead>
@@ -103,7 +105,9 @@
               <th scope="col" class="th">Ngày</th>
               <th scope="col" class="th">Loại</th>
               <th scope="col" class="th">Bank</th>
+              <th scope="col" class="th">Nội dung</th>
               <th scope="col" class="th text-right">Số tiền</th>
+              <th scope="col" class="th">Thao tác</th>
             </tr>
           </thead>
           <tbody id="income-body"></tbody>
@@ -112,7 +116,7 @@
     </section>
 
     <section class="card">
-      <h2 class="card-title">Giao dịch <span id="month-label-2" class="font-normal text-muted"></span></h2>
+      <h2 class="card-title"><i data-lucide="receipt" class="icon"></i> Giao dịch <span id="month-label-2" class="font-normal text-muted"></span></h2>
       <div id="txn-sortbar" class="sm:hidden flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Sắp xếp giao dịch">
         <button type="button" data-sort="date" class="ctl inline-flex items-center gap-1">Ngày<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
         <button type="button" data-sort="merchant" class="ctl inline-flex items-center gap-1">Người nhận<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
@@ -137,7 +141,7 @@
     </section>
   </main>
 
-  <script src="/static/chart.min.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="/static/chart.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
 </body>
 </html>
