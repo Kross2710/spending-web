@@ -129,6 +129,12 @@ function bindEvents() {
   };
   document.querySelectorAll('#txn-table th[data-sort], #txn-sortbar [data-sort]').forEach(el => {
     el.addEventListener('click', () => applySort(el.dataset.sort));
+    if (el.tagName !== 'BUTTON') {  // <th> triggers aren't natively focusable
+      el.tabIndex = 0;
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applySort(el.dataset.sort); }
+      });
+    }
   });
 }
 
@@ -340,8 +346,8 @@ function renderTrendChart(bank) {
         } },
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#787774' } },
-        y: { grid: { color: GRID_COLOR }, ticks: { color: '#787774', callback: v => formatAxis(v) } },
+        x: { grid: { display: false }, ticks: { color: '#6f6e6b' } },
+        y: { grid: { color: GRID_COLOR }, ticks: { color: '#6f6e6b', callback: v => formatAxis(v) } },
       },
     },
   });
@@ -369,7 +375,7 @@ function renderCategoryChart(byCat) {
         tooltip: { callbacks: { label: ctx => ` ${formatVND(ctx.parsed.x)} ` } },
       },
       scales: {
-        x: { grid: { color: GRID_COLOR }, ticks: { color: '#787774', callback: v => formatAxis(v) } },
+        x: { grid: { color: GRID_COLOR }, ticks: { color: '#6f6e6b', callback: v => formatAxis(v) } },
         y: { grid: { display: false }, ticks: { color: '#37352f', font: { size: 11 } } },
       },
     },
@@ -443,13 +449,17 @@ function renderTxnMore(total) {
 function updateSortIndicators() {
   document.querySelectorAll('#txn-table th[data-sort], #txn-sortbar [data-sort]').forEach(th => {
     const key = th.dataset.sort;
+    const active = key === sortState.key;
+    if (th.tagName === 'TH') {
+      th.setAttribute('aria-sort', active ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    }
     const indicator = th.querySelector('.sort-indicator');
     if (!indicator) return;
-    indicator.textContent = (key === sortState.key) ? (sortState.dir === 'asc' ? '▲' : '▼') : '';
+    indicator.textContent = active ? (sortState.dir === 'asc' ? '▲' : '▼') : '';
   });
 }
 
 Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-Chart.defaults.color = '#787774';
+Chart.defaults.color = '#6f6e6b';
 
 load();
