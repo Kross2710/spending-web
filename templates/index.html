@@ -76,14 +76,14 @@
         <div class="h-[300px] relative"><canvas id="category-chart" role="img" aria-label="Chi tiêu theo danh mục"></canvas></div>
       </div>
       <div class="card">
-        <h2 class="card-title"><i data-lucide="chart-column" class="icon"></i> Xu hướng qua các tháng</h2>
+        <h2 class="card-title"><i data-lucide="chart-column" class="icon"></i> Xu hướng</h2>
         <div class="h-[300px] relative"><canvas id="trend-chart" role="img" aria-label="Chi tiêu qua các tháng"></canvas></div>
       </div>
     </section>
 
     <section class="card" aria-labelledby="income-heading">
-      <h2 id="income-heading" class="card-title"><i data-lucide="trending-up" class="icon"></i> Thu nhập — MBB <span id="month-label-3" class="font-normal text-muted"></span></h2>
-      <p class="text-[0.78rem] text-muted mb-3">Tổng theo tháng, bank và khoảng ngày đã chọn; bộ lọc danh mục và người nhận chỉ áp dụng cho chi tiêu.</p>
+      <h2 id="income-heading" class="card-title"><i data-lucide="trending-up" class="icon"></i> Thu nhập <span id="month-label-3" class="font-normal text-muted"></span></h2>
+      <p class="text-[0.78rem] text-muted mb-3">Lọc danh mục & người nhận chỉ áp dụng cho chi tiêu.</p>
       <div class="flex flex-wrap gap-x-6 gap-y-3 sm:gap-x-10 mb-2">
         <div>
           <div class="stat-label">Thu nhập đã ghi nhận</div>
@@ -96,18 +96,18 @@
       </div>
       <p id="income-bank-note" class="text-[0.78rem] font-semibold" role="status"></p>
       <p id="income-coverage-note" class="text-[0.78rem] text-muted mb-4" aria-live="polite"></p>
-      <h3 class="text-[0.85rem] font-semibold mb-0.5"><i data-lucide="undo-2" class="icon"></i> Hoàn tiền & ghi nhận khác</h3>
-      <p class="text-[0.78rem] text-muted mb-2">Liệt kê riêng, không tính vào thu nhập. Dòng "Chờ ghi nhận" có nút để xác nhận: Thu nhập / Hoàn tiền / Hoàn nợ / Bỏ qua.</p>
+      <h3 class="text-[0.85rem] font-semibold mb-0.5"><i data-lucide="undo-2" class="icon"></i> Hoàn tiền & khác</h3>
+      <p class="text-[0.78rem] text-muted mb-2">Không tính vào thu nhập; dòng chờ ghi nhận có nút xác nhận (rê chuột để xem tên).</p>
       <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
         <table class="w-full border-collapse text-[0.85rem]" aria-labelledby="income-heading">
           <thead>
             <tr>
-              <th scope="col" class="th">Ngày</th>
-              <th scope="col" class="th">Loại</th>
-              <th scope="col" class="th">Bank</th>
-              <th scope="col" class="th">Nội dung</th>
-              <th scope="col" class="th text-right">Số tiền</th>
-              <th scope="col" class="th">Thao tác</th>
+              <th scope="col" class="th" title="Ngày" aria-label="Ngày"><i data-lucide="calendar" class="icon"></i></th>
+              <th scope="col" class="th" title="Loại" aria-label="Loại"><i data-lucide="tag" class="icon"></i></th>
+              <th scope="col" class="th" title="Bank" aria-label="Bank"><i data-lucide="landmark" class="icon"></i></th>
+              <th scope="col" class="th" title="Nội dung" aria-label="Nội dung"><i data-lucide="text" class="icon"></i></th>
+              <th scope="col" class="th text-right" title="Số tiền" aria-label="Số tiền"><i data-lucide="banknote" class="icon"></i></th>
+              <th scope="col" class="th" title="Thao tác" aria-label="Thao tác"><i data-lucide="mouse-pointer-click" class="icon"></i></th>
             </tr>
           </thead>
           <tbody id="income-body"></tbody>
@@ -128,11 +128,11 @@
         <table id="txn-table" class="w-full border-collapse text-[0.85rem]">
           <thead>
             <tr>
-              <th data-sort="date" class="th th-sort">Ngày<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
-              <th data-sort="merchant" class="th th-sort">Người nhận<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
-              <th data-sort="category" class="th th-sort">Danh mục<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
-              <th data-sort="bank" class="th th-sort max-sm:hidden">Bank<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
-              <th data-sort="amount" class="th th-sort text-right">Số tiền<span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="date" class="th th-sort" title="Ngày" aria-label="Ngày"><i data-lucide="calendar" class="icon"></i><span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="merchant" class="th th-sort" title="Người nhận" aria-label="Người nhận"><i data-lucide="store" class="icon"></i><span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="category" class="th th-sort" title="Danh mục" aria-label="Danh mục"><i data-lucide="tag" class="icon"></i><span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="bank" class="th th-sort max-sm:hidden" title="Bank" aria-label="Bank"><i data-lucide="landmark" class="icon"></i><span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th data-sort="amount" class="th th-sort text-right" title="Số tiền" aria-label="Số tiền"><i data-lucide="banknote" class="icon"></i><span class="sort-indicator text-[0.65rem] text-muted"></span></th>
             </tr>
           </thead>
           <tbody id="txn-body"></tbody>

@@ -14,6 +14,7 @@
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
     --tracking-tight: -0.025em;
+    --leading-tight: 1.25;
     --radius-lg: 0.5rem;
     --default-font-family: var(--font-sans);
     --default-mono-font-family: var(--font-mono);
@@ -210,6 +211,9 @@
   .mb-0\.5 {
     margin-bottom: calc(var(--spacing) * 0.5);
   }
+  .mb-1 {
+    margin-bottom: var(--spacing);
+  }
   .mb-2 {
     margin-bottom: calc(var(--spacing) * 2);
   }
@@ -218,6 +222,12 @@
   }
   .mb-4 {
     margin-bottom: calc(var(--spacing) * 4);
+  }
+  .ml-2 {
+    margin-left: calc(var(--spacing) * 2);
+  }
+  .ml-auto {
+    margin-left: auto;
   }
   .block {
     display: block;
@@ -260,6 +270,9 @@
   }
   .w-px {
     width: 1px;
+  }
+  .max-w-\[220px\] {
+    max-width: 220px;
   }
   .max-w-\[300px\] {
     max-width: 300px;
@@ -399,8 +412,17 @@
   .px-1 {
     padding-inline: var(--spacing);
   }
+  .px-1\.5 {
+    padding-inline: calc(var(--spacing) * 1.5);
+  }
+  .px-2 {
+    padding-inline: calc(var(--spacing) * 2);
+  }
   .px-4 {
     padding-inline: calc(var(--spacing) * 4);
+  }
+  .py-0\.5 {
+    padding-block: calc(var(--spacing) * 0.5);
   }
   .py-1\.5 {
     padding-block: calc(var(--spacing) * 1.5);
@@ -438,6 +460,9 @@
   .text-\[0\.68rem\] {
     font-size: 0.68rem;
   }
+  .text-\[0\.72rem\] {
+    font-size: 0.72rem;
+  }
   .text-\[0\.75rem\] {
     font-size: 0.75rem;
   }
@@ -462,6 +487,10 @@
   .leading-none {
     --tw-leading: 1;
     line-height: 1;
+  }
+  .leading-tight {
+    --tw-leading: var(--leading-tight);
+    line-height: var(--leading-tight);
   }
   .font-bold {
     --tw-font-weight: var(--font-weight-bold);
@@ -682,6 +711,16 @@
 main > * {
   min-width: 0;
 }
+.icon {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.18em;
+}
+.icon-lg {
+  width: 1.35em;
+  height: 1.35em;
+  vertical-align: -0.28em;
+}
 @property --tw-border-style {
   syntax: "*";
   inherits: false;
@@ -820,7 +859,3 @@ main > * {
     }
   }
 }
-
-/* Lucide icons: inline, sized to surrounding text */
-.icon { width: 1.05em; height: 1.05em; vertical-align: -0.18em; }
-.icon-lg { width: 1.35em; height: 1.35em; vertical-align: -0.28em; }

@@ -20,20 +20,20 @@
 
   <main class="max-w-[1000px] mx-auto px-4 py-4 grid grid-cols-1 gap-3">
     <section class="card" aria-labelledby="kpi-heading">
-      <h2 id="kpi-heading" class="text-[0.85rem] font-semibold mb-2"><i data-lucide="gauge" class="icon"></i> Tháng này so với cùng kỳ tháng trước</h2>
+      <h2 id="kpi-heading" class="text-[0.85rem] font-semibold mb-2"><i data-lucide="gauge" class="icon"></i> So với cùng kỳ</h2>
       <div id="kpi" class="num">—</div>
       <div id="kpi-pending" class="text-[0.78rem] text-muted mt-2"></div>
     </section>
 
     <section class="card" aria-labelledby="trend-heading">
-      <h2 id="trend-heading" class="text-[0.85rem] font-semibold mb-2"><i data-lucide="chart-column" class="icon"></i> Chi tiêu theo tháng</h2>
+      <h2 id="trend-heading" class="text-[0.85rem] font-semibold mb-2"><i data-lucide="chart-column" class="icon"></i> Chi tiêu/tháng</h2>
       <div id="trend-box" style="height:240px"><canvas id="trend-chart" role="img" aria-label="Biểu đồ cột chi tiêu theo tháng"></canvas></div>
       <div id="trend-fb" hidden></div>
     </section>
 
     <section class="card" aria-labelledby="cat-heading">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <h2 id="cat-heading" class="text-[0.85rem] font-semibold"><i data-lucide="chart-pie" class="icon"></i> Cơ cấu danh mục</h2>
+        <h2 id="cat-heading" class="text-[0.85rem] font-semibold"><i data-lucide="chart-pie" class="icon"></i> Danh mục</h2>
         <div class="flex items-center gap-2">
           <span id="cat-total" class="text-[0.8rem] text-muted num"></span>
           <select id="cat-month" class="ctl" aria-label="Tháng danh mục"></select>
@@ -44,12 +44,12 @@
     </section>
 
     <section class="card" aria-labelledby="top5-heading">
-      <h2 id="top5-heading" class="text-[0.85rem] font-semibold mb-2"><i data-lucide="flame" class="icon"></i> Chi tiêu lớn nhất tháng này</h2>
+      <h2 id="top5-heading" class="text-[0.85rem] font-semibold mb-2"><i data-lucide="flame" class="icon"></i> Top chi tiêu</h2>
       <div id="top5"></div>
     </section>
 
     <section class="card" aria-labelledby="io-heading">
-      <h2 id="io-heading" class="text-[0.85rem] font-semibold mb-1"><i data-lucide="scale" class="icon"></i> Thu nhập vs chi tiêu</h2>
+      <h2 id="io-heading" class="text-[0.85rem] font-semibold mb-1"><i data-lucide="scale" class="icon"></i> Thu vs chi</h2>
       <p id="io-note" class="text-[0.78rem] text-muted mb-2"></p>
       <div id="io-box" style="height:240px"><canvas id="io-chart" role="img" aria-label="Biểu đồ cột nhóm thu nhập và chi tiêu theo tháng"></canvas></div>
       <div id="io-fb" hidden></div>

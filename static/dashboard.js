@@ -52,19 +52,19 @@ function renderKPI() {
   document.getElementById('kpi').innerHTML = `
     <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
       <div>
-        <div class="text-[0.75rem] text-muted"><i data-lucide="banknote" class="icon"></i> Tháng này (${day}/${now.getMonth() + 1} → nay)</div>
+        <div class="text-[0.75rem] text-muted"><i data-lucide="banknote" class="icon"></i> Tháng này (${day} ngày)</div>
         <div class="font-bold leading-tight" style="font-size:1.6rem">${fmtVND(cur)}</div>
-        <div class="text-[0.75rem] text-muted num">TB ${(cur / day).toFixed(0)} ₫/ngày</div>
+        <div class="text-[0.75rem] text-muted num">TB ${(cur / day / 1000).toFixed(0)}k ₫/ngày</div>
       </div>
       <div>
-        <div class="text-[0.75rem] text-muted"><i data-lucide="calendar" class="icon"></i> Cùng kỳ tháng trước (1→${Math.min(day, dimPrev)}/${+pm.slice(5, 7)})</div>
+        <div class="text-[0.75rem] text-muted"><i data-lucide="calendar" class="icon"></i> Cùng kỳ T.trước</div>
         <div class="font-bold leading-tight text-muted" style="font-size:1.6rem">${fmtVND(prev)}</div>
-        <div class="text-[0.75rem] text-muted num">TB ${(prev / Math.min(day, dimPrev)).toFixed(0)} ₫/ngày</div>
+        <div class="text-[0.75rem] text-muted num">TB ${(prev / Math.min(day, dimPrev) / 1000).toFixed(0)}k ₫/ngày</div>
       </div>
       <div>
-        <div class="text-[0.75rem] text-muted"><i data-lucide="scale" class="icon"></i> Net tháng này (thu − chi)</div>
+        <div class="text-[0.75rem] text-muted"><i data-lucide="scale" class="icon"></i> Net (thu − chi)</div>
         <div class="font-bold leading-tight" style="font-size:1.6rem;color:${curNet >= 0 ? '#0f766e' : '#b91c1c'}">${fmtVND(curNet)}</div>
-        <div class="text-[0.75rem] text-muted num">cùng kỳ T.trước ${fmtVND(prevNet)}</div>
+        <div class="text-[0.75rem] text-muted num">T.trước ${fmtVND(prevNet)}</div>
       </div>
       <div style="padding-bottom:1.5rem">${badge}</div>
     </div>`;
@@ -159,8 +159,7 @@ function renderIO(months) {
   });
   const p = pendingInfo();
   document.getElementById('io-note').textContent =
-    (p.count ? `Chỉ tính khoản đã xác nhận — chưa gồm ${p.count} khoản chờ ghi nhận (${fmtVND(p.sum)}).`
-             : 'Đã xác nhận hết các khoản chờ ghi nhận.') + ' Tháng 03 chưa có dữ liệu thu nhập.';
+    p.count ? `${p.count} khoản chờ ghi nhận (${fmtVND(p.sum)})` : 'Chỉ tính khoản đã xác nhận';
 }
 
 function tableHTML(headers, bodyRows) {

@@ -266,10 +266,10 @@ function renderIncome(month, bank, dateFrom, dateTo) {
         <td class="td text-right font-semibold num whitespace-nowrap">${formatVND(r.amount)}</td>
         <td class="td">${r.type === 'pending' && r.ref ? `
           <div class="flex flex-wrap gap-1">
-            <button type="button" class="ctl text-[0.72rem] px-1.5 py-0.5" onclick="reviewRow('${escapeHtml(r.ref)}','income')"><i data-lucide="arrow-down-left" class="icon"></i> Thu nhập</button>
-            <button type="button" class="ctl text-[0.72rem] px-1.5 py-0.5" onclick="reviewRow('${escapeHtml(r.ref)}','refund')"><i data-lucide="undo-2" class="icon"></i> Hoàn tiền</button>
-            <button type="button" class="ctl text-[0.72rem] px-1.5 py-0.5" onclick="reviewRow('${escapeHtml(r.ref)}','repayment')"><i data-lucide="hand-coins" class="icon"></i> Hoàn nợ</button>
-            <button type="button" class="ctl text-[0.72rem] px-1.5 py-0.5" onclick="reviewRow('${escapeHtml(r.ref)}','excluded')"><i data-lucide="x" class="icon"></i> Bỏ qua</button>
+            <button type="button" class="ctl text-[0.72rem] px-2 py-1.5" title="Thu nhập" aria-label="Thu nhập" onclick="reviewRow('${escapeHtml(r.ref)}','income')"><i data-lucide="arrow-down-left" class="icon"></i></button>
+            <button type="button" class="ctl text-[0.72rem] px-2 py-1.5" title="Hoàn tiền" aria-label="Hoàn tiền" onclick="reviewRow('${escapeHtml(r.ref)}','refund')"><i data-lucide="undo-2" class="icon"></i></button>
+            <button type="button" class="ctl text-[0.72rem] px-2 py-1.5" title="Hoàn nợ" aria-label="Hoàn nợ" onclick="reviewRow('${escapeHtml(r.ref)}','repayment')"><i data-lucide="hand-coins" class="icon"></i></button>
+            <button type="button" class="ctl text-[0.72rem] px-2 py-1.5" title="Bỏ qua" aria-label="Bỏ qua" onclick="reviewRow('${escapeHtml(r.ref)}','excluded')"><i data-lucide="x" class="icon"></i></button>
           </div>` : ''}</td>
       </tr>`).join('')
     : `<tr><td colspan="6" class="td text-center text-muted py-5">Chưa có giao dịch hoàn tiền/ghi nhận cho lựa chọn này.</td></tr>`;

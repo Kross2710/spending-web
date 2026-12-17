@@ -93,3 +93,7 @@
 main > * {
   min-width: 0;
 }
+
+/* Lucide icons: inline, sized to surrounding text. */
+.icon { width: 1.05em; height: 1.05em; vertical-align: -0.18em; }
+.icon-lg { width: 1.35em; height: 1.35em; vertical-align: -0.28em; }
