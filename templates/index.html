@@ -4,8 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chi tiêu</title>
+  <script>try{if((localStorage.getItem("spending-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/lucide.min.js" defer></script>
+  <script src="/static/theme.js" defer></script>
 </head>
 <body class="bg-app-bg text-ink">
   <header class="sticky top-0 z-10 bg-card/90 backdrop-blur border-b border-line">
@@ -21,8 +23,9 @@
       <input type="text" id="merchant-search" placeholder="Tìm người nhận…" autocomplete="off" class="ctl w-full sm:w-[190px] sm:flex-none max-sm:order-5" aria-label="Tìm người nhận">
       <button type="button" id="filter-toggle" class="ctl inline-flex items-center gap-1.5 max-sm:order-3" aria-expanded="false" aria-controls="filter-panel">
         Lọc
-        <span id="filter-count" class="min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-ink text-white text-[0.68rem] font-semibold leading-none inline-flex items-center justify-center num" hidden></span>
+        <span id="filter-count" class="min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-ink text-app-bg text-[0.68rem] font-semibold leading-none inline-flex items-center justify-center num" hidden></span>
       </button>
+      <button type="button" id="theme-toggle" class="ctl inline-flex items-center ml-auto max-sm:order-6" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối"><i data-lucide="moon" class="icon theme-moon"></i><i data-lucide="sun" class="icon theme-sun"></i></button>
     </div>
     <div id="filter-panel" hidden class="border-t border-line">
       <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8rem] text-muted max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">

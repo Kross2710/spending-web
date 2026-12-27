@@ -2,8 +2,10 @@
 // Falls back to plain tables when the Chart.js CDN is unreachable.
 const fmtVND = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' ₫';
 const mLabel = (m) => 'Th' + parseInt(m.slice(5), 10);
-const SPEND_COLOR = '#0f766e';
-const INCOME_COLOR = '#d97706';
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const spendColor = () => cssVar('--c-spend');
+const incomeColor = () => cssVar('--c-income');
+let lastMonths = [];
 let rows = [];
 let coverage = {};
 const charts = {};
@@ -48,7 +50,7 @@ function renderKPI() {
   const prevNet = incomeOf(pm, 1, Math.min(day, dimPrev)) - prev;
   const delta = prev ? ((cur - prev) / prev) * 100 : null;
   const badge = delta === null ? '' :
-    `<span class="ml-2 px-1.5 py-0.5 rounded-full text-[0.75rem] font-semibold ${delta > 0 ? 'bg-ink text-white' : 'text-accent border border-line'}">${delta > 0 ? '+' : ''}${delta.toFixed(0)}%</span>`;
+    `<span class="ml-2 px-1.5 py-0.5 rounded-full text-[0.75rem] font-semibold ${delta > 0 ? 'bg-ink text-app-bg' : 'text-accent border border-line'}">${delta > 0 ? '+' : ''}${delta.toFixed(0)}%</span>`;
   document.getElementById('kpi').innerHTML = `
     <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
       <div>
@@ -63,7 +65,7 @@ function renderKPI() {
       </div>
       <div>
         <div class="text-[0.75rem] text-muted"><i data-lucide="scale" class="icon"></i> Net (thu − chi)</div>
-        <div class="font-bold leading-tight" style="font-size:1.6rem;color:${curNet >= 0 ? '#0f766e' : '#b91c1c'}">${fmtVND(curNet)}</div>
+        <div class="font-bold leading-tight" style="font-size:1.6rem;color:${curNet >= 0 ? spendColor() : cssVar('--c-neg')}">${fmtVND(curNet)}</div>
         <div class="text-[0.75rem] text-muted num">T.trước ${fmtVND(prevNet)}</div>
       </div>
       <div style="padding-bottom:1.5rem">${badge}</div>
@@ -87,9 +89,10 @@ function barOpts() {
 }
 
 function renderTrend(months) {
+  if (charts.trend) charts.trend.destroy();
   charts.trend = new Chart(document.getElementById('trend-chart'), {
     type: 'bar',
-    data: { labels: months.map(labelOf), datasets: [{ label: 'Chi tiêu', data: months.map((m) => spendOf(m)), backgroundColor: SPEND_COLOR, borderRadius: 4 }] },
+    data: { labels: months.map(labelOf), datasets: [{ label: 'Chi tiêu', data: months.map((m) => spendOf(m)), backgroundColor: spendColor(), borderRadius: 4 }] },
     options: barOpts(),
   });
 }
@@ -113,7 +116,7 @@ function renderCategory() {
   if (charts.cat) charts.cat.destroy();
   charts.cat = new Chart(document.getElementById('cat-chart'), {
     type: 'bar',
-    data: { labels: entries.map((e) => e[0]), datasets: [{ label: 'Chi tiêu', data: entries.map((e) => e[1]), backgroundColor: SPEND_COLOR, borderRadius: 4 }] },
+    data: { labels: entries.map((e) => e[0]), datasets: [{ label: 'Chi tiêu', data: entries.map((e) => e[1]), backgroundColor: spendColor(), borderRadius: 4 }] },
     options: {
       indexAxis: 'y',
       responsive: true,
@@ -145,14 +148,15 @@ function renderCategory() {
 }
 
 function renderIO(months) {
+  if (charts.io) charts.io.destroy();
   charts.io = new Chart(document.getElementById('io-chart'), {
     type: 'bar',
     data: {
       labels: months.map(labelOf),
       datasets: [
-        { label: 'Chi tiêu', data: months.map((m) => spendOf(m)), backgroundColor: SPEND_COLOR, borderRadius: 4 },
-        { label: 'Thu nhập (đã xác nhận)', data: months.map((m) => incomeOf(m)), backgroundColor: INCOME_COLOR, borderRadius: 4 },
-        { label: 'Hoàn nợ đã thu', data: months.map((m) => repOf(m)), backgroundColor: '#2563eb', borderRadius: 4 },
+        { label: 'Chi tiêu', data: months.map((m) => spendOf(m)), backgroundColor: spendColor(), borderRadius: 4 },
+        { label: 'Thu nhập (đã xác nhận)', data: months.map((m) => incomeOf(m)), backgroundColor: incomeColor(), borderRadius: 4 },
+        { label: 'Hoàn nợ đã thu', data: months.map((m) => repOf(m)), backgroundColor: cssVar('--c-refund'), borderRadius: 4 },
       ],
     },
     options: { ...barOpts(), plugins: { legend: { display: true, labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtVND(c.parsed.y)}` } } } },
@@ -196,7 +200,7 @@ async function boot() {
     rows = await l.json();
     coverage = c.ok ? ((await c.json()).months || {}) : {};
     document.getElementById('updated-at').textContent = new Date().toLocaleString('vi-VN');
-    const months = monthList();
+    const months = (lastMonths = monthList());
     if (!months.length) { document.getElementById('kpi').textContent = 'Chưa có dữ liệu.'; return; }
     renderKPI();
     renderTop5();
@@ -210,4 +214,17 @@ async function boot() {
     document.getElementById('kpi').textContent = 'Không tải được dữ liệu: ' + err;
   }
 }
+
+Chart.defaults.color = cssVar('--color-muted');
+window.addEventListener('themechange', () => {
+  if (!rows.length) return;
+  Chart.defaults.color = cssVar('--color-muted');
+  renderKPI();
+  if (window.Chart && lastMonths.length) {
+    renderTrend(lastMonths);
+    renderIO(lastMonths);
+    renderCategory();
+  }
+  refreshIcons();
+});
 boot();

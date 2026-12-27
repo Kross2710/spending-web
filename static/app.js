@@ -8,20 +8,22 @@ let sortState = { key: 'amount', dir: 'desc' };
 let bankState = 'all';
 const PAGE_SIZE = 50;
 let visibleCount = PAGE_SIZE;
+let lastBank = 'all';
+let lastByCat = {};
 const categoryColor = new Map();
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 const BUCKET = 'Chuyển khoản chung';
-const CATEGORY_COLORS = ['#0f766e', '#b45309', '#0369a1', '#be123c', '#4d7c0f', '#78716c'];
+const CAT_COUNT = 6;
 const INCOME_BANK = 'MBB';
 const CREDIT_TYPES = new Map([
   ['income', 'Thu nhập'], ['refund', 'Hoàn tiền'], ['repayment', 'Hoàn nợ'], ['pending', 'Chờ ghi nhận'],
 ]);
 const MONTH_KEY = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 const COVERAGE_STATUSES = new Set(['partial', 'observed', 'unknown']);
-const GRID_COLOR = '#f0efec';
 
 function assignCategoryColors(categories) {
-  categories.forEach((c, i) => categoryColor.set(c, CATEGORY_COLORS[i % CATEGORY_COLORS.length]));
+  categories.forEach((c, i) => categoryColor.set(c, i % CAT_COUNT));
 }
 
 async function refreshIcons() { if (window.lucide) lucide.createIcons(); }
@@ -181,7 +183,7 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function chipHtml(category) {
-  const col = categoryColor.get(category) || '#78716c';
+  const col = cssVar(categoryColor.has(category) ? `--cat-${categoryColor.get(category) + 1}` : '--cat-6');
   return `<span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="w-2 h-2 rounded-full shrink-0" style="background:${col}" aria-hidden="true"></span>${escapeHtml(category)}</span>`;
 }
 
@@ -236,6 +238,8 @@ function render() {
   document.getElementById('bucket-link').hidden = !scopeByCat[BUCKET];
   renderCategoryChart(scopeByCat);
   renderTrendChart(bank);
+  lastBank = bank;
+  lastByCat = scopeByCat;
   visibleCount = PAGE_SIZE;
   renderTable(filtered);
   renderIncome(month, bank, dateFrom, dateTo);
@@ -308,7 +312,7 @@ function renderTrendChart(bank) {
     addMonthly(spend, r);
   });
 
-  const datasets = [{ label: 'Chi tiêu', data: null, borderColor: '#475569', backgroundColor: '#475569', pointRadius: 2 }];
+  const datasets = [{ label: 'Chi tiêu', data: null, borderColor: cssVar('--c-spend'), backgroundColor: cssVar('--c-spend'), pointRadius: 2 }];
   let months;
   if (bank === INCOME_BANK) {
     rows.forEach(r => {
@@ -325,7 +329,7 @@ function renderTrendChart(bank) {
       }
     }
     datasets[0].data = months.map(m => spend.get(m) ?? null);
-    datasets.push({ label: 'Thu nhập', data: months.map(m => income.get(m) ?? null), borderColor: '#16a34a', backgroundColor: '#16a34a', pointRadius: 2 });
+    datasets.push({ label: 'Thu nhập', data: months.map(m => income.get(m) ?? null), borderColor: cssVar('--c-income'), backgroundColor: cssVar('--c-income'), pointRadius: 2 });
   } else {
     months = [...spend.keys()].sort();
     datasets[0].data = months.map(m => spend.get(m));
@@ -346,8 +350,8 @@ function renderTrendChart(bank) {
         } },
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#6f6e6b' } },
-        y: { grid: { color: GRID_COLOR }, ticks: { color: '#6f6e6b', callback: v => formatAxis(v) } },
+        x: { grid: { display: false }, ticks: { color: cssVar('--color-muted') } },
+        y: { grid: { color: cssVar('--color-line') }, ticks: { color: cssVar('--color-muted'), callback: v => formatAxis(v) } },
       },
     },
   });
@@ -364,7 +368,7 @@ function renderCategoryChart(byCat) {
       labels,
       datasets: [{
         label: 'Tổng (₫)', data,
-        backgroundColor: entries.map(e => categoryColor.get(e[0]) || '#78716c'),
+        backgroundColor: entries.map(e => cssVar(categoryColor.has(e[0]) ? `--cat-${categoryColor.get(e[0]) + 1}` : '--cat-6')),
         borderRadius: 3, barPercentage: 0.72,
       }],
     },
@@ -375,8 +379,8 @@ function renderCategoryChart(byCat) {
         tooltip: { callbacks: { label: ctx => ` ${formatVND(ctx.parsed.x)} ` } },
       },
       scales: {
-        x: { grid: { color: GRID_COLOR }, ticks: { color: '#6f6e6b', callback: v => formatAxis(v) } },
-        y: { grid: { display: false }, ticks: { color: '#37352f', font: { size: 11 } } },
+        x: { grid: { color: cssVar('--color-line') }, ticks: { color: cssVar('--color-muted'), callback: v => formatAxis(v) } },
+        y: { grid: { display: false }, ticks: { color: cssVar('--color-ink'), font: { size: 11 } } },
       },
     },
   });
@@ -460,6 +464,14 @@ function updateSortIndicators() {
 }
 
 Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-Chart.defaults.color = '#6f6e6b';
+Chart.defaults.color = cssVar('--color-muted');
+
+window.addEventListener('themechange', () => {
+  Chart.defaults.color = cssVar('--color-muted');
+  if (!rows.length) return;
+  renderTrendChart(lastBank);
+  renderCategoryChart(lastByCat);
+  renderTable(currentFiltered);
+});
 
 load();

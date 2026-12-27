@@ -4,9 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard — Chi tiêu</title>
+  <script>try{if((localStorage.getItem("spending-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/lucide.min.js" defer></script>
   <script src="/static/chart.min.js" defer></script>
+  <script src="/static/theme.js" defer></script>
   <script src="/static/dashboard.js" defer></script>
 </head>
 <body class="bg-app-bg text-ink">
@@ -15,6 +17,7 @@
       <a href="/" class="text-[0.85rem] text-muted hover:text-ink"><i data-lucide="arrow-left" class="icon"></i> Chi tiêu</a>
       <h1 class="text-[1.05rem] font-bold tracking-tight"><i data-lucide="layout-dashboard" class="icon"></i> Dashboard</h1>
       <a href="/transfers" class="text-[0.85rem] text-muted hover:text-ink ml-auto">Chuyển khoản <i data-lucide="arrow-left-right" class="icon"></i></a>
+      <button type="button" id="theme-toggle" class="ctl inline-flex items-center" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối"><i data-lucide="moon" class="icon theme-moon"></i><i data-lucide="sun" class="icon theme-sun"></i></button>
     </div>
   </header>
 

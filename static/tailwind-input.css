@@ -9,6 +9,44 @@
   --color-accent: #0f766e;
 }
 
+/* Semantic palette for charts/KPI accents, theme-independent naming.
+   .dark (class on <html>) overrides both layers below; unlayered so it
+   wins over the @theme :root declarations. */
+:root {
+  color-scheme: light;
+  --color-seg: #efeeeb;
+  --c-spend: #0f766e;
+  --c-income: #d97706;
+  --c-refund: #2563eb;
+  --c-neg: #b91c1c;
+  --cat-1: #0f766e;
+  --cat-2: #b45309;
+  --cat-3: #0369a1;
+  --cat-4: #be123c;
+  --cat-5: #4d7c0f;
+  --cat-6: #78716c;
+}
+.dark {
+  color-scheme: dark;
+  --color-app-bg: #191919;
+  --color-card: #202020;
+  --color-ink: #ededec;
+  --color-muted: #9b9a97;
+  --color-line: #343332;
+  --color-accent: #2dd4bf;
+  --color-seg: #2c2c2b;
+  --c-spend: #2dd4bf;
+  --c-income: #fbbf24;
+  --c-refund: #60a5fa;
+  --c-neg: #f87171;
+  --cat-1: #2dd4bf;
+  --cat-2: #fbbf24;
+  --cat-3: #38bdf8;
+  --cat-4: #fb7185;
+  --cat-5: #a3e635;
+  --cat-6: #a8a29e;
+}
+
 /* Component primitives — Notion/Linear-flavoured: hairline borders, no shadows. */
 .card {
   background: var(--color-card);
@@ -63,7 +101,7 @@
   border-left: 1px solid var(--color-line);
 }
 .seg.is-active {
-  background: #efeeeb;
+  background: var(--color-seg);
   color: var(--color-ink);
   font-weight: 600;
 }
@@ -104,3 +142,8 @@ main > * {
 /* Lucide icons: inline, sized to surrounding text. */
 .icon { width: 1.05em; height: 1.05em; vertical-align: -0.18em; }
 .icon-lg { width: 1.35em; height: 1.35em; vertical-align: -0.28em; }
+
+/* Theme toggle: moon icon in light mode, sun in dark. */
+.theme-sun { display: none; }
+.dark .theme-sun { display: inline-block; }
+.dark .theme-moon { display: none; }
