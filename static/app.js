@@ -74,7 +74,7 @@ function populateMonthSelect(months) {
   months.forEach(m => {
     const opt = document.createElement('option');
     opt.value = m;
-    opt.textContent = formatMonth(m);
+    opt.textContent = formatMonthShort(m);
     sel.appendChild(opt);
   });
 }

@@ -163,7 +163,7 @@ function renderIO(months) {
 }
 
 function tableHTML(headers, bodyRows) {
-  return `<table class="w-full border-collapse text-[0.85rem]"><thead><tr>${headers.map((h, i) => `<th scope="col" class="th${i ? ' text-right' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${bodyRows.map((r) => `<tr>${r.map((c, i) => `<td class="td${i ? ' text-right num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<table class="w-full border-collapse text-[0.85rem]"><thead><tr>${headers.map((h, i) => `<th scope="col" class="th${i ? ' text-right!' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${bodyRows.map((r) => `<tr>${r.map((c, i) => `<td class="td${i ? ' text-right num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 function renderTablesFallback(months) {
