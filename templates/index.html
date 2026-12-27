@@ -25,7 +25,6 @@
         Lọc
         <span id="filter-count" class="min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-ink text-app-bg text-[0.68rem] font-semibold leading-none inline-flex items-center justify-center num" hidden></span>
       </button>
-      <button type="button" id="theme-toggle" class="ctl inline-flex items-center ml-auto max-sm:order-6" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối"><i data-lucide="moon" class="icon theme-moon"></i><i data-lucide="sun" class="icon theme-sun"></i></button>
     </div>
     <div id="filter-panel" hidden class="border-t border-line">
       <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8rem] text-muted max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
@@ -144,6 +143,13 @@
       <div id="txn-more" class="mt-2 text-center"></div>
     </section>
   </main>
+
+  <footer class="max-w-[1000px] mx-auto px-4 pb-6 pt-2">
+    <button type="button" id="theme-toggle" class="inline-flex items-center gap-1.5 text-[0.78rem] text-muted hover:text-ink underline underline-offset-2">
+      <i data-lucide="moon" class="icon theme-moon"></i><span class="theme-moon">Chuyển sang tối</span>
+      <i data-lucide="sun" class="icon theme-sun"></i><span class="theme-sun">Chuyển sang sáng</span>
+    </button>
+  </footer>
 
   <script src="/static/chart.min.js" defer></script>
   <script src="/static/app.js" defer></script>

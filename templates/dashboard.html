@@ -17,7 +17,6 @@
       <a href="/" class="text-[0.85rem] text-muted hover:text-ink"><i data-lucide="arrow-left" class="icon"></i> Chi tiêu</a>
       <h1 class="text-[1.05rem] font-bold tracking-tight"><i data-lucide="layout-dashboard" class="icon"></i> Dashboard</h1>
       <a href="/transfers" class="text-[0.85rem] text-muted hover:text-ink ml-auto">Chuyển khoản <i data-lucide="arrow-left-right" class="icon"></i></a>
-      <button type="button" id="theme-toggle" class="ctl inline-flex items-center" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối"><i data-lucide="moon" class="icon theme-moon"></i><i data-lucide="sun" class="icon theme-sun"></i></button>
     </div>
   </header>
 
@@ -63,5 +62,12 @@
       Dòng ngoại tệ (AUD) không tính vào biểu đồ. Dữ liệu lúc <span id="updated-at" class="num"></span>.
     </p>
   </main>
+
+  <footer class="max-w-[1000px] mx-auto px-4 pb-6 pt-2">
+    <button type="button" id="theme-toggle" class="inline-flex items-center gap-1.5 text-[0.78rem] text-muted hover:text-ink underline underline-offset-2">
+      <i data-lucide="moon" class="icon theme-moon"></i><span class="theme-moon">Chuyển sang tối</span>
+      <i data-lucide="sun" class="icon theme-sun"></i><span class="theme-sun">Chuyển sang sáng</span>
+    </button>
+  </footer>
 </body>
 </html>
