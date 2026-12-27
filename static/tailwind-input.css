@@ -83,7 +83,16 @@ h1, h2, h3 {
 
 /* Sticky header: translucent app background + blur (Linear-style chrome). */
 .header-blur {
+  position: relative;
   background: color-mix(in srgb, var(--color-app-bg) 82%, transparent);
+}
+/* Blur via pseudo-element: backdrop-filter on the header itself would make it
+   the containing block for the fixed mobile dock. */
+.header-blur::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -103,14 +112,97 @@ h1, h2, h3 {
   height: 0.95em;
   vertical-align: 0;
 }
-.nav-link {
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
-  color: var(--color-muted);
+/* Site tabs: desktop pill links; mobile fixed bottom dock with sliding indicator. */
+.site-nav {
+  display: flex;
+  gap: 2px;
 }
-.nav-link:hover {
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 18px;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.site-nav a:hover {
   color: var(--color-ink);
-  background: var(--color-line-soft);
+  background: var(--color-seg);
+}
+.site-nav a[aria-current="page"] {
+  color: var(--color-ink);
+  background: var(--color-elev);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.site-nav a[aria-current="page"] .nav-icon {
+  color: var(--color-accent);
+}
+.site-nav .nav-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+  .site-nav {
+    position: fixed;
+    z-index: 30;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: 460px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid var(--color-line);
+    border-radius: 21px;
+    background: var(--color-card);
+    box-shadow: 0 8px 30px rgb(0 0 0 / 0.22);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .site-nav::before {
+    content: "";
+    position: absolute;
+    inset: 6px auto 6px 6px;
+    width: calc((100% - 16px) / 3);
+    transform: translateX(calc(var(--active-tab, 0) * (100% + 2px)));
+    border-radius: 16px;
+    background: var(--color-elev);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    transition: transform 0.25s ease;
+    pointer-events: none;
+  }
+  .site-nav a {
+    position: relative;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 0;
+    border-radius: 16px;
+    font-size: clamp(10px, 2.8vw, 11.5px);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .site-nav a .nav-icon {
+    width: 21px;
+    height: 21px;
+  }
+  .site-nav a[aria-current="page"] {
+    background: transparent;
+    box-shadow: none;
+  }
 }
 
 /* Cards: flat surface + hairline border; elevation via luminance, not shadow. */

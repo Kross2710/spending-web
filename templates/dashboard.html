@@ -12,11 +12,18 @@
   <script src="/static/dashboard.js" defer></script>
 </head>
 <body class="bg-app-bg text-ink">
-  <header class="sticky top-0 z-10 bg-card/90 backdrop-blur border-b border-line">
-    <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-      <a href="/" class="text-[0.85rem] text-muted hover:text-ink"><i data-lucide="arrow-left" class="icon"></i> Chi tiêu</a>
-      <h1 class="text-[1.05rem] font-bold tracking-tight"><i data-lucide="layout-dashboard" class="icon"></i> Dashboard</h1>
-      <a href="/transfers" class="text-[0.85rem] text-muted hover:text-ink ml-auto">Chuyển khoản <i data-lucide="arrow-left-right" class="icon"></i></a>
+  <header class="sticky top-0 z-20 header-blur border-b border-line-soft">
+    <div class="max-w-[1060px] mx-auto px-4">
+      <div class="flex items-center gap-3 h-14">
+        <a href="/" class="flex items-center gap-2.5 font-semibold tracking-tight text-[0.95rem] shrink-0">
+          <span class="brand-mark"><i data-lucide="wallet" class="icon"></i></span> Chi tiêu
+        </a>
+        <nav class="site-nav" style="--active-tab:1" aria-label="Điều hướng">
+          <a href="/"><i data-lucide="wallet" class="nav-icon"></i><span>Chi tiêu</span></a>
+          <a href="/dashboard" aria-current="page"><i data-lucide="layout-dashboard" class="nav-icon"></i><span>Dashboard</span></a>
+          <a href="/transfers"><i data-lucide="arrow-left-right" class="nav-icon"></i><span>Chuyển khoản</span></a>
+        </nav>
+      </div>
     </div>
   </header>
 

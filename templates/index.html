@@ -16,9 +16,10 @@
         <a href="/" class="flex items-center gap-2.5 font-semibold tracking-tight text-[0.95rem] shrink-0">
           <span class="brand-mark"><i data-lucide="wallet" class="icon"></i></span> Chi tiêu
         </a>
-        <nav class="hidden md:flex items-center gap-1 text-[0.82rem]" aria-label="Điều hướng">
-          <a href="/dashboard" class="nav-link">Dashboard</a>
-          <a href="/transfers" class="nav-link">Chuyển khoản</a>
+        <nav class="site-nav" style="--active-tab:0" aria-label="Điều hướng">
+          <a href="/" aria-current="page"><i data-lucide="wallet" class="nav-icon"></i><span>Chi tiêu</span></a>
+          <a href="/dashboard"><i data-lucide="layout-dashboard" class="nav-icon"></i><span>Dashboard</span></a>
+          <a href="/transfers"><i data-lucide="arrow-left-right" class="nav-icon"></i><span>Chuyển khoản</span></a>
         </nav>
         <div class="ml-auto flex items-center gap-2">
           <a id="pending-badge" href="#income-heading" class="badge num" title="Khoản chờ ghi nhận trong tháng" hidden></a>
