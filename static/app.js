@@ -346,11 +346,13 @@ function renderCategoryChart(filtered, month) {
     byCat[r.category] = (byCat[r.category] || 0) + r.amount;
   });
   const entries = Object.entries(byCat).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const monthTotal = entries.reduce((s, [, v]) => s + v, 0);
+  const visible = entries.filter(([, v]) => v >= 0.01 * monthTotal);
   if (charts.cat) { charts.cat.destroy(); charts.cat = null; }
-  if (!entries.length) return;
-  const labels = entries.map(([c]) => c);
-  const data = entries.map(([, v]) => v);
-  const colors = entries.map(([c]) => cssVar(categoryColor.get(c) || '--cat-6'));
+  if (!visible.length) return;
+  const labels = visible.map(([c]) => c);
+  const data = visible.map(([, v]) => v);
+  const colors = visible.map(([c]) => cssVar(categoryColor.get(c) || '--cat-6'));
   charts.cat = new Chart(el, {
     type: 'bar',
     data: {
