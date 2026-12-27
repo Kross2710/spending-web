@@ -29,7 +29,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = "/home/kross/.hermes/data/spending"
+# Data dir: override with SPENDING_DATA_DIR; default keeps the historical location.
+DATA_DIR = os.environ.get("SPENDING_DATA_DIR", os.path.join(str(Path.home()), ".hermes", "data", "spending"))
 LEDGER = os.path.join(DATA_DIR, "ledger.csv")
 # The catch-all bucket the /transfers page attributes row by row.
 BUCKET = "Chuyển khoản chung"
