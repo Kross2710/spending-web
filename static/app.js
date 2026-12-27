@@ -345,11 +345,12 @@ function renderCategoryChart(filtered, month) {
   filtered.forEach((r) => {
     byCat[r.category] = (byCat[r.category] || 0) + r.amount;
   });
-  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const entries = Object.entries(byCat).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  if (charts.cat) { charts.cat.destroy(); charts.cat = null; }
+  if (!entries.length) return;
   const labels = entries.map(([c]) => c);
   const data = entries.map(([, v]) => v);
   const colors = entries.map(([c]) => cssVar(categoryColor.get(c) || '--cat-6'));
-  if (charts.cat) { charts.cat.destroy(); }
   charts.cat = new Chart(el, {
     type: 'bar',
     data: {
@@ -548,7 +549,7 @@ function renderTopList(filtered) {
     e.count += 1;
     byMerchant.set(r.merchant, e);
   });
-  const top = [...byMerchant.entries()].sort((a, b) => b[1].amount - a[1].amount).slice(0, 5);
+  const top = [...byMerchant.entries()].filter(([, v]) => v.amount > 0).sort((a, b) => b[1].amount - a[1].amount).slice(0, 5);
   const max = top.length ? top[0][1].amount : 1;
   el.innerHTML = top.length
     ? top
