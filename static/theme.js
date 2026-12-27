@@ -6,7 +6,7 @@
   const apply = (t) => root.classList.toggle('dark', t === 'dark');
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
-  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  apply(saved === "light" ? "light" : "dark");
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#theme-toggle')) return;
     const next = root.classList.contains('dark') ? 'light' : 'dark';

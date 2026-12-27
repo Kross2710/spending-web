@@ -1,12 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-app-bg: #fafaf9;
+  --font-sans: "Inter", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+  --color-app-bg: #fafafa;
   --color-card: #ffffff;
-  --color-ink: #37352f;
-  --color-muted: #6f6e6b;
-  --color-line: #e7e5e0;
-  --color-accent: #0f766e;
+  --color-elev: #ffffff;
+  --color-ink: #171717;
+  --color-muted: #666666;
+  --color-faint: #8f8f8f;
+  --color-line: #eaeaea;
+  --color-line-soft: #f1f1f1;
+  --color-accent: #4f46e5;
+  --color-seg: #f0f0f0;
+  --color-good: #059669;
+  --color-overlay: rgba(23, 23, 23, 0.55);
 }
 
 /* Semantic palette for charts/KPI accents, theme-independent naming.
@@ -14,83 +23,232 @@
    wins over the @theme :root declarations. */
 :root {
   color-scheme: light;
-  --color-seg: #efeeeb;
-  --c-spend: #0f766e;
-  --c-income: #d97706;
-  --c-refund: #2563eb;
-  --c-neg: #b91c1c;
-  --cat-1: #0f766e;
-  --cat-2: #b45309;
-  --cat-3: #0369a1;
-  --cat-4: #be123c;
-  --cat-5: #4d7c0f;
-  --cat-6: #78716c;
+  --color-app-bg: #fafafa;
+  --color-card: #ffffff;
+  --color-elev: #ffffff;
+  --color-ink: #171717;
+  --color-muted: #666666;
+  --color-faint: #8f8f8f;
+  --color-line: #eaeaea;
+  --color-line-soft: #f1f1f1;
+  --color-accent: #4f46e5;
+  --color-seg: #f0f0f0;
+  --color-good: #059669;
+  --color-overlay: rgba(23, 23, 23, 0.55);
+  --c-spend: #4f46e5;
+  --c-income: #059669;
+  --c-refund: #0284c7;
+  --c-neg: #dc2626;
+  --cat-1: #4f46e5;
+  --cat-2: #0284c7;
+  --cat-3: #059669;
+  --cat-4: #d97706;
+  --cat-5: #dc2626;
+  --cat-6: #737373;
 }
 .dark {
   color-scheme: dark;
-  --color-app-bg: #191919;
-  --color-card: #202020;
-  --color-ink: #ededec;
-  --color-muted: #9b9a97;
-  --color-line: #343332;
-  --color-accent: #2dd4bf;
-  --color-seg: #2c2c2b;
-  --c-spend: #2dd4bf;
-  --c-income: #fbbf24;
-  --c-refund: #60a5fa;
+  /* Linear-flavoured dark: near-black canvas, luminance-stepped surfaces,
+     whisper-thin white borders, indigo accent as the only brand colour. */
+  --color-app-bg: #08090a;
+  --color-card: #0f1011;
+  --color-elev: #131417;
+  --color-ink: #f7f8f8;
+  --color-muted: #8a8f98;
+  --color-faint: #62666d;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-line-soft: rgba(255, 255, 255, 0.05);
+  --color-accent: #7170ff;
+  --color-seg: rgba(255, 255, 255, 0.07);
+  --color-good: #10b981;
+  --color-overlay: rgba(0, 0, 0, 0.7);
+  --c-spend: #7170ff;
+  --c-income: #10b981;
+  --c-refund: #38bdf8;
   --c-neg: #f87171;
-  --cat-1: #2dd4bf;
-  --cat-2: #fbbf24;
-  --cat-3: #38bdf8;
-  --cat-4: #fb7185;
-  --cat-5: #a3e635;
-  --cat-6: #a8a29e;
+  --cat-1: #7170ff;
+  --cat-2: #38bdf8;
+  --cat-3: #34d399;
+  --cat-4: #fbbf24;
+  --cat-5: #fb7185;
+  --cat-6: #9ca3af;
 }
 
-/* Component primitives — Notion/Linear-flavoured: hairline borders, no shadows. */
+body {
+  font-feature-settings: "cv01" 1, "ss03" 1;
+}
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Sticky header: translucent app background + blur (Linear-style chrome). */
+.header-blur {
+  background: color-mix(in srgb, var(--color-app-bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #5e6ad2, #7170ff);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.brand-mark .icon {
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: 0;
+}
+.nav-link {
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  color: var(--color-muted);
+}
+.nav-link:hover {
+  color: var(--color-ink);
+  background: var(--color-line-soft);
+}
+
+/* Cards: flat surface + hairline border; elevation via luminance, not shadow. */
 .card {
   background: var(--color-card);
   border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
-  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  padding: 1.05rem 1.2rem;
 }
 .card-title {
-  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
-  margin-bottom: 0.6rem;
+  letter-spacing: -0.011em;
+  margin-bottom: 0.65rem;
+}
+.card-title .icon {
+  color: var(--color-muted);
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
 }
 .stat-label {
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   color: var(--color-muted);
-  margin-bottom: 0.15rem;
 }
-.num {
-  font-variant-numeric: tabular-nums;
+.stat-value {
+  font-size: clamp(1.05rem, 5vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  white-space: nowrap;
 }
+.stat-value.sm {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.011em;
+}
+
+/* Buttons — transparent-ish surfaces, indigo reserved for the primary CTA. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 0.42rem 0.75rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.btn-primary {
+  background: #5e6ad2;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.btn-primary:hover {
+  background: #828fff;
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--color-line);
+  color: var(--color-ink);
+}
+.btn-ghost:hover {
+  background: var(--color-line-soft);
+}
+.btn-icon {
+  padding: 0.42rem;
+  border-radius: 7px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-muted);
+}
+.btn-icon:hover {
+  background: var(--color-line-soft);
+  color: var(--color-ink);
+}
+.btn-xs {
+  padding: 0.28rem;
+}
+
+/* Inputs */
 .ctl {
   font: inherit;
   font-size: 0.85rem;
   line-height: 1.2;
-  padding: 0.45rem 0.6rem;
+  padding: 0.45rem 0.65rem;
   border: 1px solid var(--color-line);
-  border-radius: 0.5rem;
+  border-radius: 7px;
   background: var(--color-card);
   color: var(--color-ink);
 }
-.ctl:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+.ctl-xs {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: 6px;
 }
-/* Keyboard focus ring for every interactive element — links, .seg buttons,
-   sortable headers, selects — not just .ctl. :where() keeps specificity 0 so
-   component rules can still override. */
+.ctl:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+.search-wrap {
+  position: relative;
+}
+.search-icon {
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.95em;
+  height: 0.95em;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+/* Segmented control (bank filter) */
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-card);
+}
 .seg {
-  padding: 0.45rem 0.7rem;
+  padding: 0.42rem 0.7rem;
   font-size: 0.8rem;
   background: transparent;
   border: 0;
@@ -105,6 +263,37 @@
   color: var(--color-ink);
   font-weight: 600;
 }
+
+/* Badges */
+.badge {
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--c-income) 16%, transparent);
+  color: var(--c-income);
+  border: 1px solid color-mix(in srgb, var(--c-income) 32%, transparent);
+}
+.badge-count {
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+/* Tables */
 .th {
   position: sticky;
   top: 0;
@@ -124,6 +313,76 @@
 .td {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--color-line);
+}
+#txn-body tr:hover,
+#income-body tr:hover {
+  background: var(--color-line-soft);
+}
+
+/* Top-merchant share bars */
+.top-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--color-line-soft);
+  overflow: hidden;
+  margin-top: 0.35rem;
+}
+.top-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+
+/* Modal (quick-add) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--color-overlay);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.modal {
+  width: 100%;
+  max-width: 430px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: var(--color-elev);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 1.2rem 1.3rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.field .ctl {
+  width: 100%;
+}
+
+/* Thin, unobtrusive scrollbars on dark surfaces. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 /* Mobile: keep controls at >=16px so iOS Safari doesn't auto-zoom on focus. */

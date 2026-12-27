@@ -1,99 +1,126 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chi tiêu</title>
-  <script>try{if((localStorage.getItem("spending-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
+  <script>try{if(localStorage.getItem("spending-theme")==="light")document.documentElement.classList.remove("dark")}catch(e){}</script>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/lucide.min.js" defer></script>
   <script src="/static/theme.js" defer></script>
 </head>
 <body class="bg-app-bg text-ink">
-  <header class="sticky top-0 z-10 bg-card/90 backdrop-blur border-b border-line">
-    <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <h1 class="text-[1.05rem] font-bold tracking-tight mr-1"><i data-lucide="wallet" class="icon"></i> Chi tiêu</h1>
-      <a href="/dashboard" class="text-[0.78rem] font-normal text-muted hover:text-ink underline underline-offset-2 mr-1">Dashboard</a>
-      <select id="month-select" class="ctl max-sm:flex-1 max-sm:min-w-0" aria-label="Tháng"></select>
-      <div id="bank-segment" class="flex rounded-lg border border-line overflow-hidden max-sm:order-4 max-sm:grid max-sm:w-full max-sm:grid-cols-3" role="group" aria-label="Bank">
-        <button type="button" data-bank="all" class="seg is-active" aria-pressed="true">Tất cả</button>
-        <button type="button" data-bank="MBB" class="seg" aria-pressed="false">MBB</button>
-        <button type="button" data-bank="VietinBank" class="seg" aria-pressed="false">VietinBank</button>
+  <header class="sticky top-0 z-20 header-blur border-b border-line-soft">
+    <div class="max-w-[1060px] mx-auto px-4">
+      <div class="flex items-center gap-3 h-14">
+        <a href="/" class="flex items-center gap-2.5 font-semibold tracking-tight text-[0.95rem] shrink-0">
+          <span class="brand-mark"><i data-lucide="wallet" class="icon"></i></span> Chi tiêu
+        </a>
+        <nav class="hidden md:flex items-center gap-1 text-[0.82rem]" aria-label="Điều hướng">
+          <a href="/dashboard" class="nav-link">Dashboard</a>
+          <a href="/transfers" class="nav-link">Chuyển khoản</a>
+        </nav>
+        <div class="ml-auto flex items-center gap-2">
+          <a id="pending-badge" href="#income-heading" class="badge num" title="Khoản chờ ghi nhận trong tháng" hidden></a>
+          <button type="button" id="add-btn" class="btn btn-primary">
+            <i data-lucide="plus" class="icon"></i><span class="max-sm:hidden">Chi tiêu</span>
+          </button>
+          <button type="button" id="theme-toggle" class="btn btn-icon" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">
+            <i data-lucide="moon" class="icon theme-moon"></i><i data-lucide="sun" class="icon theme-sun"></i>
+          </button>
+        </div>
       </div>
-      <input type="text" id="merchant-search" placeholder="Tìm người nhận…" autocomplete="off" class="ctl w-full sm:w-[190px] sm:flex-none max-sm:order-5" aria-label="Tìm người nhận">
-      <button type="button" id="filter-toggle" class="ctl inline-flex items-center gap-1.5 max-sm:order-3" aria-expanded="false" aria-controls="filter-panel">
-        Lọc
-        <span id="filter-count" class="min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-ink text-app-bg text-[0.68rem] font-semibold leading-none inline-flex items-center justify-center num" hidden></span>
-      </button>
-    </div>
-    <div id="filter-panel" hidden class="border-t border-line">
-      <div class="max-w-[1000px] mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8rem] text-muted max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
-        <label class="flex items-center gap-1.5 max-sm:min-w-0">Danh mục
-          <select id="category-select" class="ctl max-sm:min-w-0 max-sm:flex-1" aria-label="Danh mục">
-            <option value="all">Tất cả</option>
-          </select>
-        </label>
-        <label class="flex items-center gap-1.5 max-sm:min-w-0">Từ
-          <input type="date" id="date-from" class="ctl max-sm:min-w-0 max-sm:flex-1" aria-label="Từ ngày">
-        </label>
-        <label class="flex items-center gap-1.5 max-sm:min-w-0">Đến
-          <input type="date" id="date-to" class="ctl max-sm:min-w-0 max-sm:flex-1" aria-label="Đến ngày">
-        </label>
-        <button type="button" id="filter-clear" class="text-[0.8rem] text-muted underline underline-offset-2 hover:text-ink max-sm:col-span-2 max-sm:justify-self-start">Xóa lọc</button>
+      <div class="flex flex-wrap items-center gap-2 pb-2.5">
+        <select id="month-select" class="ctl max-sm:flex-1 max-sm:min-w-0" aria-label="Tháng"></select>
+        <div id="bank-segment" class="seg-group max-sm:order-4 max-sm:grid max-sm:w-full max-sm:grid-cols-3" role="group" aria-label="Bank">
+          <button type="button" data-bank="all" class="seg is-active" aria-pressed="true">Tất cả</button>
+          <button type="button" data-bank="MBB" class="seg" aria-pressed="false">MBB</button>
+          <button type="button" data-bank="VietinBank" class="seg" aria-pressed="false">VietinBank</button>
+        </div>
+        <div class="search-wrap w-full sm:w-[220px] sm:flex-none max-sm:order-5">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="merchant-search" placeholder="Tìm người nhận…" autocomplete="off" class="ctl pl-8 w-full" aria-label="Tìm người nhận">
+        </div>
+        <button type="button" id="filter-toggle" class="ctl inline-flex items-center gap-1.5 max-sm:order-3" aria-expanded="false" aria-controls="filter-panel">
+          <i data-lucide="sliders-horizontal" class="icon"></i> Lọc
+          <span id="filter-count" class="badge-count num" hidden></span>
+        </button>
+      </div>
+      <div id="filter-panel" hidden class="border-t border-line-soft">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-[0.8rem] text-muted max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
+          <label class="flex items-center gap-1.5 max-sm:min-w-0">Danh mục
+            <select id="category-select" class="ctl max-sm:min-w-0 max-sm:flex-1" aria-label="Danh mục">
+              <option value="all">Tất cả</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 max-sm:min-w-0">Từ
+            <input type="date" id="date-from" class="ctl max-sm:min-w-0 max-sm:flex-1" aria-label="Từ ngày">
+          </label>
+          <label class="flex items-center gap-1.5 max-sm:min-w-0">Đến
+            <input type="date" id="date-to" class="ctl max-sm:min-w-0 max-sm:flex-1" aria-label="Đến ngày">
+          </label>
+          <button type="button" id="filter-clear" class="btn btn-ghost text-[0.78rem] max-sm:col-span-2 max-sm:justify-self-start">Xóa lọc</button>
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="max-w-[1000px] mx-auto px-4 py-4 grid grid-cols-1 gap-3">
-    <section class="card" aria-label="Tổng quan">
-      <div class="flex flex-wrap items-end gap-x-6 gap-y-4 sm:gap-x-10">
-        <div>
-          <div class="stat-label">Tổng chi tiêu <span id="summary-month" class="normal-case"></span></div>
-          <div id="stat-total" class="text-[1.6rem] leading-none font-bold tracking-tight num sm:text-[2rem]">—</div>
-        </div>
-        <div class="w-px self-stretch bg-line hidden sm:block" aria-hidden="true"></div>
-        <div class="flex flex-wrap gap-x-6 gap-y-3 sm:gap-x-8">
-          <div>
-            <div class="stat-label">Giao dịch</div>
-            <div id="stat-count" class="text-[1.1rem] font-semibold num">—</div>
-          </div>
-          <div>
-            <div class="stat-label">TB / giao dịch</div>
-            <div id="stat-avg" class="text-[1.1rem] font-semibold num">—</div>
-          </div>
-          <div>
-            <div class="stat-label">Danh mục lớn nhất</div>
-            <div id="stat-top" class="text-[1.1rem] font-semibold">—</div>
-            <div id="stat-top-amount" class="stat-label num"></div>
-          </div>
-        </div>
+  <main class="max-w-[1060px] mx-auto px-4 py-4 grid grid-cols-1 gap-3">
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Tổng quan tháng">
+      <div class="card stat-card">
+        <div class="stat-label">Tổng chi tiêu <span id="summary-month" class="normal-case"></span></div>
+        <div id="stat-total" class="stat-value num">—</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">Giao dịch</div>
+        <div id="stat-count" class="stat-value sm num">—</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">TB / giao dịch</div>
+        <div id="stat-avg" class="stat-value sm num">—</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-label">Danh mục lớn nhất</div>
+        <div id="stat-top" class="stat-value sm">—</div>
+        <div id="stat-top-amount" class="stat-label num"></div>
       </div>
     </section>
 
     <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div class="card">
         <h2 class="card-title"><i data-lucide="chart-pie" class="icon"></i> Theo danh mục <span id="month-label" class="font-normal text-muted"></span>
-          <a id="bucket-link" href="/transfers" class="text-[0.78rem] font-normal text-muted hover:text-ink underline underline-offset-2" hidden>Chuyển khoản chung →</a>
+          <a id="bucket-link" href="/transfers" class="ml-auto text-[0.78rem] font-normal text-muted hover:text-ink underline underline-offset-2" hidden>Chuyển khoản chung →</a>
         </h2>
         <div class="h-[300px] relative"><canvas id="category-chart" role="img" aria-label="Chi tiêu theo danh mục"></canvas></div>
       </div>
       <div class="card">
-        <h2 class="card-title"><i data-lucide="chart-column" class="icon"></i> Xu hướng</h2>
+        <h2 class="card-title"><i data-lucide="trending-up" class="icon"></i> Xu hướng</h2>
         <div class="h-[300px] relative"><canvas id="trend-chart" role="img" aria-label="Chi tiêu qua các tháng"></canvas></div>
       </div>
     </section>
 
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="card">
+        <h2 class="card-title"><i data-lucide="activity" class="icon"></i> Lũy kế trong tháng <span id="cum-label" class="font-normal text-muted"></span></h2>
+        <div class="h-[260px] relative"><canvas id="cumulative-chart" role="img" aria-label="Chi tiêu lũy kế trong tháng so với tháng trước"></canvas></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title"><i data-lucide="flame" class="icon"></i> Top người nhận</h2>
+        <div id="top-list" class="grid gap-3.5"></div>
+      </div>
+    </section>
+
     <section class="card" aria-labelledby="income-heading">
-      <h2 id="income-heading" class="card-title"><i data-lucide="trending-up" class="icon"></i> Thu nhập <span id="month-label-3" class="font-normal text-muted"></span></h2>
+      <h2 id="income-heading" class="card-title"><i data-lucide="arrow-down-left" class="icon"></i> Thu nhập <span id="month-label-3" class="font-normal text-muted"></span></h2>
       <p class="text-[0.78rem] text-muted mb-3">Lọc danh mục & người nhận chỉ áp dụng cho chi tiêu.</p>
       <div class="flex flex-wrap gap-x-6 gap-y-3 sm:gap-x-10 mb-2">
         <div>
           <div class="stat-label">Thu nhập đã ghi nhận</div>
-          <div id="income-total" class="text-[1.4rem] font-bold num">—</div>
+          <div id="income-total" class="stat-value sm num">—</div>
         </div>
         <div>
           <div class="stat-label">Chênh lệch (thu nhập − chi tiêu MBB)</div>
-          <div id="income-difference" class="text-[1.4rem] font-bold num">—</div>
+          <div id="income-difference" class="stat-value sm num">—</div>
         </div>
       </div>
       <p id="income-bank-note" class="text-[0.78rem] font-semibold" role="status"></p>
@@ -120,10 +147,10 @@
     <section class="card">
       <h2 class="card-title"><i data-lucide="receipt" class="icon"></i> Giao dịch <span id="month-label-2" class="font-normal text-muted"></span></h2>
       <div id="txn-sortbar" class="sm:hidden flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Sắp xếp giao dịch">
-        <button type="button" data-sort="date" class="ctl inline-flex items-center gap-1">Ngày<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
-        <button type="button" data-sort="merchant" class="ctl inline-flex items-center gap-1">Người nhận<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
-        <button type="button" data-sort="category" class="ctl inline-flex items-center gap-1">Danh mục<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
-        <button type="button" data-sort="amount" class="ctl inline-flex items-center gap-1">Số tiền<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
+        <button type="button" data-sort="date" class="btn btn-ghost text-[0.78rem]">Ngày<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
+        <button type="button" data-sort="merchant" class="btn btn-ghost text-[0.78rem]">Người nhận<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
+        <button type="button" data-sort="category" class="btn btn-ghost text-[0.78rem]">Danh mục<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
+        <button type="button" data-sort="amount" class="btn btn-ghost text-[0.78rem]">Số tiền<span class="sort-indicator text-[0.65rem] text-muted"></span></button>
       </div>
       <div id="txn-list" class="sm:hidden" aria-label="Danh sách giao dịch"></div>
       <div class="overflow-x-auto max-h-[480px] overflow-y-auto max-sm:hidden">
@@ -135,6 +162,7 @@
               <th data-sort="category" class="th th-sort" title="Danh mục" aria-label="Danh mục"><i data-lucide="tag" class="icon"></i><span class="sort-indicator text-[0.65rem] text-muted"></span></th>
               <th data-sort="bank" class="th th-sort max-sm:hidden" title="Bank" aria-label="Bank"><i data-lucide="landmark" class="icon"></i><span class="sort-indicator text-[0.65rem] text-muted"></span></th>
               <th data-sort="amount" class="th th-sort text-right" title="Số tiền" aria-label="Số tiền"><i data-lucide="banknote" class="icon"></i><span class="sort-indicator text-[0.65rem] text-muted"></span></th>
+              <th class="th text-right" title="Thao tác" aria-label="Thao tác"><i data-lucide="mouse-pointer-click" class="icon"></i></th>
             </tr>
           </thead>
           <tbody id="txn-body"></tbody>
@@ -144,12 +172,46 @@
     </section>
   </main>
 
-  <footer class="max-w-[1000px] mx-auto px-4 pb-6 pt-2">
-    <button type="button" id="theme-toggle" class="inline-flex items-center gap-1.5 text-[0.78rem] text-muted hover:text-ink underline underline-offset-2">
-      <i data-lucide="moon" class="icon theme-moon"></i><span class="theme-moon">Chuyển sang tối</span>
-      <i data-lucide="sun" class="icon theme-sun"></i><span class="theme-sun">Chuyển sang sáng</span>
-    </button>
-  </footer>
+  <div id="add-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="add-title">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="add-title" class="card-title mb-0"><i data-lucide="plus" class="icon"></i> Thêm chi tiêu</h2>
+        <button type="button" class="btn btn-icon" data-close aria-label="Đóng"><i data-lucide="x" class="icon"></i></button>
+      </div>
+      <form id="add-form" class="grid gap-3">
+        <label class="field"><span>Mô tả <span class="text-accent">*</span></span>
+          <input id="add-merchant" class="ctl" maxlength="120" placeholder="VD: Coffee Highlights" autocomplete="off" required>
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="field"><span>Số tiền (₫) <span class="text-accent">*</span></span>
+            <input id="add-amount" class="ctl num" inputmode="numeric" placeholder="150000" autocomplete="off" required>
+          </label>
+          <label class="field"><span>Ngày</span>
+            <input id="add-date" type="date" class="ctl" required>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="field"><span>Danh mục</span>
+            <select id="add-category" class="ctl"></select>
+          </label>
+          <label class="field"><span>Bank</span>
+            <select id="add-bank" class="ctl">
+              <option value="MBB">MBB</option>
+              <option value="VietinBank">VietinBank</option>
+            </select>
+          </label>
+        </div>
+        <label class="field"><span>Ghi chú (tuỳ chọn)</span>
+          <input id="add-source" class="ctl" maxlength="160" placeholder="VD: trả bằng tiền mặt" autocomplete="off">
+        </label>
+        <p id="add-error" class="text-[0.8rem] font-semibold" style="color:var(--c-neg)" role="alert"></p>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-ghost" data-close>Huỷ</button>
+          <button type="submit" class="btn btn-primary"><i data-lucide="check" class="icon"></i> Thêm</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script src="/static/chart.min.js" defer></script>
   <script src="/static/app.js" defer></script>

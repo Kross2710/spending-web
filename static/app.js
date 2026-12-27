@@ -6,9 +6,10 @@ let charts = {};
 let currentFiltered = [];
 let sortState = { key: 'amount', dir: 'desc' };
 let bankState = 'all';
+let lastMonth = '';
+let lastBank = 'all';
 const PAGE_SIZE = 50;
 let visibleCount = PAGE_SIZE;
-let lastBank = 'all';
 let lastByCat = {};
 const categoryColor = new Map();
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -16,276 +17,698 @@ const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValu
 const BUCKET = 'Chuyển khoản chung';
 const CAT_COUNT = 6;
 const INCOME_BANK = 'MBB';
+const BANKS = ['MBB', 'VietinBank'];
 const CREDIT_TYPES = new Map([
-  ['income', 'Thu nhập'], ['refund', 'Hoàn tiền'], ['repayment', 'Hoàn nợ'], ['pending', 'Chờ ghi nhận'],
+  ['income', 'Thu nhập'],
+  ['refund', 'Hoàn tiền'],
+  ['repayment', 'Hoàn nợ'],
+  ['pending', 'Chờ ghi nhận'],
 ]);
-const MONTH_KEY = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 const COVERAGE_STATUSES = new Set(['partial', 'observed', 'unknown']);
 
 function assignCategoryColors(categories) {
-  categories.forEach((c, i) => categoryColor.set(c, i % CAT_COUNT));
+  const next = new Map();
+  categories.forEach((c, i) => next.set(c, `--cat-${(i % CAT_COUNT) + 1}`));
+  categoryColor.clear();
+  next.forEach((v, k) => categoryColor.set(k, v));
 }
 
-async function refreshIcons() { if (window.lucide) lucide.createIcons(); }
+async function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
 
 async function load() {
-  const monthSel = document.getElementById('month-select');
-  const catSel = document.getElementById('category-select');
-  const prevMonth = monthSel.value;
-  const prevCat = catSel.value;
-  const coverage = loadIncomeCoverage();
-  const res = await fetch('/api/ledger');
-  if (!res.ok) {
-    document.body.innerHTML = '<p style="padding:2rem">Không truy cập được dữ liệu.</p>';
-    return;
-  }
-  rows = await res.json();
-  // Untyped rows are legacy spending records.
-  spendingRows = rows.filter(r => r.type === 'spend' || r.type == null);
-  incomeCoverage = await coverage;
-  const months = [...new Set([...rows.map(r => r.date.slice(0, 7)), ...incomeCoverage.keys()])]
-    .filter(m => MONTH_KEY.test(m)).sort().reverse();
-  populateMonthSelect(months);
-  // Keep the user's filter choices across reloads (e.g. after reviewing a pending row).
-  if (prevMonth && months.includes(prevMonth)) monthSel.value = prevMonth;
-  const categories = [...new Set(spendingRows.map(r => r.category).filter(Boolean))].sort();
-  assignCategoryColors(categories);
-  populateCategorySelect(categories);
-  if (prevCat && [...catSel.options].some(o => o.value === prevCat)) catSel.value = prevCat;
+  const [r, c] = await Promise.all([
+    fetch('/api/ledger'),
+    fetch('/api/income-coverage'),
+  ]);
+  rows = await r.json();
+  const coveragePayload = await c.json();
+  incomeCoverage = new Map(
+    Object.entries(coveragePayload.months || {})
+      .filter(([, status]) => COVERAGE_STATUSES.has(status))
+      .map(([month, status]) => [month, status]),
+  );
+  spendingRows = rows.filter((r) => r.type !== 'income' && r.type !== 'refund' && r.type !== 'repayment' && r.type !== 'pending');
+  populateMonthSelect();
+  populateCategorySelect();
   bindEvents();
   render();
 }
 
-async function loadIncomeCoverage() {
-  try {
-    const res = await fetch('/api/income-coverage');
-    if (res.ok) {
-      const { months } = await res.json();
-      return new Map(Object.entries(months || {}).filter(([month, status]) =>
-        MONTH_KEY.test(month) && COVERAGE_STATUSES.has(status)));
-    }
-  } catch {
-    // Coverage is advisory; the ledger is usable without it.
-  }
-  return new Map();
-}
-
-function populateMonthSelect(months) {
+function populateMonthSelect() {
   const sel = document.getElementById('month-select');
-  sel.innerHTML = '';
-  months.forEach(m => {
-    const opt = document.createElement('option');
-    opt.value = m;
-    opt.textContent = formatMonthShort(m);
-    sel.appendChild(opt);
-  });
+  const current = sel.value;
+  const months = [...new Set(rows.map((r) => r.date.slice(0, 7)))].sort().reverse();
+  sel.innerHTML = months.map((m) => `<option value="${m}">${formatMonthShort(m)}</option>`).join('');
+  if (months.includes(current)) sel.value = current;
+  else if (months.length) sel.value = months[0];
 }
 
-function populateCategorySelect(categories) {
+function populateCategorySelect() {
   const sel = document.getElementById('category-select');
-  sel.innerHTML = '<option value="all">Tất cả</option>';
-  categories.forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c;
-    opt.textContent = c;
-    sel.appendChild(opt);
+  const current = sel.value;
+  const categories = [...new Set(spendingRows.map((r) => r.category).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'vi'));
+  assignCategoryColors(categories);
+  sel.innerHTML = '<option value="all">Tất cả</option>' +
+    categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  if (categories.includes(current)) sel.value = current;
+  else sel.value = 'all';
+}
+
+function filterRows(opts = {}) {
+  const month = opts.month ?? document.getElementById('month-select').value;
+  const category = opts.category ?? document.getElementById('category-select').value;
+  const from = opts.from ?? document.getElementById('date-from').value;
+  const to = opts.to ?? document.getElementById('date-to').value;
+  const merchant = opts.merchant ?? document.getElementById('merchant-search').value.trim();
+  const needle = stripDiacritics(merchant).toLowerCase();
+  return spendingRows.filter((r) => {
+    if (month && r.date.slice(0, 7) !== month) return false;
+    if (category !== 'all' && r.category !== category) return false;
+    if (from && r.date < from) return false;
+    if (to && r.date > to) return false;
+    if (needle && !stripDiacritics(r.merchant).toLowerCase().includes(needle)) return false;
+    if (bankState !== 'all' && r.bank !== bankState) return false;
+    return true;
   });
 }
 
 function bindEvents() {
+  if (bindEvents.done) return;
+  bindEvents.done = true;
   document.getElementById('month-select').addEventListener('change', render);
   document.getElementById('category-select').addEventListener('change', render);
   document.getElementById('merchant-search').addEventListener('input', render);
   document.getElementById('date-from').addEventListener('change', render);
   document.getElementById('date-to').addEventListener('change', render);
-  document.querySelectorAll('#bank-segment .seg').forEach(btn => {
-    btn.addEventListener('click', () => {
-      bankState = btn.dataset.bank;
-      document.querySelectorAll('#bank-segment .seg').forEach(b => {
-        const active = b === btn;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', String(active));
-      });
-      render();
-    });
-  });
-  document.getElementById('filter-toggle').addEventListener('click', () => {
-    const panel = document.getElementById('filter-panel');
-    panel.hidden = !panel.hidden;
-    document.getElementById('filter-toggle').setAttribute('aria-expanded', String(!panel.hidden));
-  });
   document.getElementById('filter-clear').addEventListener('click', () => {
     document.getElementById('category-select').value = 'all';
     document.getElementById('date-from').value = '';
     document.getElementById('date-to').value = '';
+    document.getElementById('merchant-search').value = '';
     render();
   });
-  const applySort = key => {
-    if (sortState.key === key) {
-      sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      sortState.key = key;
-      sortState.dir = 'desc';
-    }
-    renderTable(currentFiltered);
-  };
-  document.querySelectorAll('#txn-table th[data-sort], #txn-sortbar [data-sort]').forEach(el => {
-    el.addEventListener('click', () => applySort(el.dataset.sort));
-    if (el.tagName !== 'BUTTON') {  // <th> triggers aren't natively focusable
-      el.tabIndex = 0;
-      el.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applySort(el.dataset.sort); }
+  document.querySelectorAll('#bank-segment [data-bank]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      bankState = btn.dataset.bank;
+      document.querySelectorAll('#bank-segment [data-bank]').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
+      render();
+    });
+  });
+  const filterToggle = document.getElementById('filter-toggle');
+  const filterPanel = document.getElementById('filter-panel');
+  filterToggle.addEventListener('click', () => {
+    const expanded = filterToggle.getAttribute('aria-expanded') === 'true';
+    filterToggle.setAttribute('aria-expanded', String(!expanded));
+    filterPanel.hidden = expanded;
+  });
+  document.querySelectorAll('#txn-sortbar [data-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sortState = { key: btn.dataset.sort, dir: sortState.key === btn.dataset.sort && sortState.dir === 'desc' ? 'asc' : 'desc' };
+      visibleCount = PAGE_SIZE;
+      render();
+    });
+  });
+  document.querySelectorAll('#txn-table [data-sort]').forEach((th) => {
+    th.addEventListener('click', () => {
+      sortState = { key: th.dataset.sort, dir: sortState.key === th.dataset.sort && sortState.dir === 'desc' ? 'asc' : 'desc' };
+      visibleCount = PAGE_SIZE;
+      render();
+    });
+  });
+  document.getElementById('txn-more').addEventListener('click', (e) => {
+    if (e.target.closest('button')) {
+      visibleCount += PAGE_SIZE;
+      render();
     }
   });
-}
-
-function getSelectedMonth() { return document.getElementById('month-select').value; }
-function getSelectedBank() { return bankState; }
-function getSelectedCategory() { return document.getElementById('category-select').value; }
-function getSelectedMerchant() { return stripDiacritics(document.getElementById('merchant-search').value.trim()); }
-function getDateFrom() { return document.getElementById('date-from').value; }
-function getDateTo() { return document.getElementById('date-to').value; }
-
-function filterRows(month, bank, category, merchant, dateFrom, dateTo) {
-  return spendingRows.filter(r => {
-    const m = r.date.slice(0, 7);
-    if (month && m !== month) return false;
-    if (bank && bank !== 'all' && r.bank !== bank) return false;
-    if (category && category !== 'all' && r.category !== category) return false;
-    if (merchant && !stripDiacritics(r.merchant).includes(merchant)) return false;
-    if (dateFrom && r.date < dateFrom) return false;
-    if (dateTo && r.date > dateTo) return false;
-    return true;
+  // Row actions (exclude / re-assign) — delegated, survives table re-render.
+  document.getElementById('txn-body').addEventListener('click', onTxnActionClick);
+  document.getElementById('txn-body').addEventListener('change', onTxnActionChange);
+  document.getElementById('txn-list').addEventListener('click', onTxnActionClick);
+  document.getElementById('txn-list').addEventListener('change', onTxnActionChange);
+  // Quick-add modal.
+  document.getElementById('add-btn').addEventListener('click', openAddModal);
+  document.getElementById('add-form').addEventListener('submit', submitAdd);
+  document.querySelectorAll('#add-modal [data-close]').forEach((b) => b.addEventListener('click', closeAddModal));
+  document.getElementById('add-modal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeAddModal();
   });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.getElementById('add-modal').hidden) closeAddModal();
+  });
+  // NOTE: #theme-toggle is owned by theme.js (global delegation) — do not bind here.
 }
 
-function stripDiacritics(s) {
-  return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function onTxnActionClick(e) {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const { action, merchant, bank, date, amount } = btn.dataset;
+  if (action === 'exclude') {
+    btn.disabled = true;
+    fetch('/api/exclude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ merchant, bank, date, amount: Number(amount) }),
+    }).then((res) => (res.ok ? load() : null)).finally(() => { btn.disabled = false; });
+  }
 }
 
-function formatMonth(m) {
-  const [y, mo] = m.split('-');
-  return `Tháng ${mo}/${y}`;
+function onTxnActionChange(e) {
+  const sel = e.target.closest('select[data-action="assign"]');
+  if (!sel) return;
+  const { merchant, bank } = sel.dataset;
+  fetch('/api/assign', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ merchant, bank, category: sel.value }),
+  }).then((res) => (res.ok ? load() : null));
 }
-function formatMonthShort(m) {
-  const [y, mo] = m.split('-');
-  return `${mo}/${y}`;
+
+function openAddModal() {
+  const modal = document.getElementById('add-modal');
+  document.getElementById('add-error').textContent = '';
+  document.getElementById('add-merchant').value = '';
+  document.getElementById('add-amount').value = '';
+  document.getElementById('add-source').value = '';
+  document.getElementById('add-date').value = new Date().toISOString().slice(0, 10);
+  const cats = [...categoryColor.keys()].sort((a, b) => a.localeCompare(b, 'vi'));
+  document.getElementById('add-category').innerHTML = cats
+    .map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+    .join('');
+  modal.hidden = false;
+  document.getElementById('add-merchant').focus();
 }
+
+function closeAddModal() {
+  document.getElementById('add-modal').hidden = true;
+}
+
+function parseAmountClient(v) {
+  const s = String(v).replace(/[.,\s]/g, '');
+  if (!/^\d+$/.test(s)) return null;
+  return Number(s);
+}
+
+async function submitAdd(e) {
+  e.preventDefault();
+  const merchant = document.getElementById('add-merchant').value.trim();
+  const amount = parseAmountClient(document.getElementById('add-amount').value);
+  const date = document.getElementById('add-date').value;
+  const category = document.getElementById('add-category').value;
+  const bank = document.getElementById('add-bank').value;
+  const source = document.getElementById('add-source').value.trim();
+  const err = document.getElementById('add-error');
+  err.textContent = '';
+  if (!merchant) { err.textContent = 'Nhập mô tả giao dịch.'; return; }
+  if (amount === null || amount <= 0) { err.textContent = 'Số tiền không hợp lệ (số nguyên dương, VND).'; return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { err.textContent = 'Ngày không hợp lệ.'; return; }
+  const res = await fetch('/api/add', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ merchant, amount, date, category, bank, source }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { err.textContent = data.detail || 'Không thêm được giao dịch.'; return; }
+  closeAddModal();
+  await load();
+}
+
+function formatMonthShort(month) {
+  const [y, m] = month.split('-');
+  return `${m}/${y}`;
+}
+
 function formatVND(n) {
   return n.toLocaleString('vi-VN') + ' ₫';
 }
-function formatAxis(v) {
-  if (v >= 1000000) return (v / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
-  return v.toLocaleString('vi-VN');
+
+function stripDiacritics(value) {
+  return String(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
 }
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
-function chipHtml(category) {
-  const col = cssVar(categoryColor.has(category) ? `--cat-${categoryColor.get(category) + 1}` : '--cat-6');
-  return `<span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="w-2 h-2 rounded-full shrink-0" style="background:${col}" aria-hidden="true"></span>${escapeHtml(category)}</span>`;
+
+function hexToRgba(hex, alpha) {
+  const h = hex.replace('#', '');
+  const f = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const n = parseInt(f.slice(0, 6), 16);
+  if (Number.isNaN(n)) return `rgba(136, 136, 136, ${alpha})`;
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
 function render() {
-  const month = getSelectedMonth();
-  const bank = getSelectedBank();
-  const category = getSelectedCategory();
-  const merchant = getSelectedMerchant();
-  const dateFrom = getDateFrom();
-  const dateTo = getDateTo();
-
-  // Scope filters (month + bank) drive the aggregate charts so they always show the full picture.
-  const scopeRows = filterRows(month, bank, 'all', '', '', '');
-  // Search filters additionally narrow the summary stats + transaction table.
-  const filtered = filterRows(month, bank, category, merchant, dateFrom, dateTo);
+  const month = document.getElementById('month-select').value;
+  lastMonth = month;
+  lastBank = bankState;
+  const filtered = filterRows();
   currentFiltered = filtered;
-
   const total = filtered.reduce((s, r) => s + r.amount, 0);
-  const count = filtered.length;
   const byCat = {};
-  filtered.forEach(r => byCat[r.category] = (byCat[r.category] || 0) + r.amount);
-  const topCat = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+  filtered.forEach((r) => {
+    byCat[r.category] = (byCat[r.category] || 0) + r.amount;
+  });
+  lastByCat = byCat;
+  const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
 
-  document.getElementById('summary-month').textContent = month ? formatMonth(month) : '';
+  const monthText = month ? formatMonthShort(month) : '—';
+  document.getElementById('summary-month').textContent = monthText;
   document.getElementById('stat-total').textContent = formatVND(total);
-  document.getElementById('stat-count').textContent = count.toLocaleString('vi-VN');
-  document.getElementById('stat-avg').textContent = count ? formatVND(Math.round(total / count)) : '—';
-  const topEl = document.getElementById('stat-top');
-  if (topCat && topCat[0] === BUCKET) {
-    topEl.innerHTML = `<a href="/transfers" class="underline decoration-dotted underline-offset-2">${escapeHtml(BUCKET)} →</a>`;
-  } else {
-    topEl.textContent = topCat ? topCat[0] : '—';
-  }
-  document.getElementById('stat-top-amount').textContent = topCat ? formatVND(topCat[1]) : '';
-
-  const monthText = month ? formatMonth(month) : '';
+  document.getElementById('stat-count').textContent = filtered.length;
+  document.getElementById('stat-avg').textContent = filtered.length
+    ? formatVND(Math.round(total / filtered.length))
+    : '—';
+  document.getElementById('stat-top').textContent = top ? top[0] : '—';
+  document.getElementById('stat-top-amount').textContent = top ? formatVND(top[1]) : '';
   document.getElementById('month-label').textContent = monthText;
   document.getElementById('month-label-2').textContent = monthText;
   document.getElementById('month-label-3').textContent = monthText;
+  document.getElementById('cum-label').textContent = monthText;
+  const bucketTotal = byCat[BUCKET] || 0;
+  const bucketLink = document.getElementById('bucket-link');
+  bucketLink.hidden = !bucketTotal;
+  if (bucketTotal) bucketLink.textContent = `Chuyển khoản chung: ${formatVND(bucketTotal)} →`;
+  const activeFilters = [
+    document.getElementById('category-select').value !== 'all',
+    Boolean(document.getElementById('date-from').value),
+    Boolean(document.getElementById('date-to').value),
+    Boolean(document.getElementById('merchant-search').value.trim()),
+    bankState !== 'all',
+  ].filter(Boolean).length;
+  const filterCount = document.getElementById('filter-count');
+  filterCount.textContent = activeFilters ? String(activeFilters) : '';
+  filterCount.hidden = !activeFilters;
 
-  let activeFilters = 0;
-  if (category !== 'all') activeFilters++;
-  if (dateFrom) activeFilters++;
-  if (dateTo) activeFilters++;
-  const badge = document.getElementById('filter-count');
-  badge.textContent = activeFilters ? String(activeFilters) : '';
-  badge.hidden = !activeFilters;
-
-  // Category charts use the scope (month + bank) so they always show the full breakdown.
-  const scopeByCat = {};
-  scopeRows.forEach(r => scopeByCat[r.category] = (scopeByCat[r.category] || 0) + r.amount);
-  document.getElementById('bucket-link').hidden = !scopeByCat[BUCKET];
-  renderCategoryChart(scopeByCat);
-  renderTrendChart(bank);
-  lastBank = bank;
-  lastByCat = scopeByCat;
-  visibleCount = PAGE_SIZE;
+  renderCategoryChart(filtered, month);
+  renderTrendChart(month);
+  renderCumulativeChart(month, bankState);
+  renderTopList(filtered);
   renderTable(filtered);
-  renderIncome(month, bank, dateFrom, dateTo);
+  renderIncome(month);
+  updatePendingBadge(month);
   refreshIcons();
 }
 
-function observedTotal(records) {
-  return records.length ? records.reduce((sum, row) => sum + row.amount, 0) : null;
+function updatePendingBadge(month) {
+  const el = document.getElementById('pending-badge');
+  const n = rows.filter((r) => r.type === 'pending' && (!month || r.date.slice(0, 7) === month)).length;
+  el.textContent = n ? String(n) : '';
+  el.hidden = !n;
 }
 
-function renderIncome(month, bank, dateFrom, dateTo) {
-  const showMBB = bank === INCOME_BANK || bank === 'all';
-  const credits = showMBB ? rows.filter(r => r.bank === INCOME_BANK && r.currency === 'VND' && CREDIT_TYPES.has(r.type)
-    && (!month || r.date.slice(0, 7) === month)
-    && (!dateFrom || r.date >= dateFrom) && (!dateTo || r.date <= dateTo)) : [];
-  const income = observedTotal(credits.filter(r => r.type === 'income'));
-  const spend = bank === INCOME_BANK
-    ? observedTotal(filterRows(month, bank, 'all', '', dateFrom, dateTo).filter(r => r.currency === 'VND')) : null;
+function renderCategoryChart(filtered, month) {
+  const el = document.getElementById('category-chart');
+  if (!month) {
+    if (charts.cat) { charts.cat.destroy(); charts.cat = null; }
+    return;
+  }
+  const byCat = {};
+  filtered.forEach((r) => {
+    byCat[r.category] = (byCat[r.category] || 0) + r.amount;
+  });
+  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const labels = entries.map(([c]) => c);
+  const data = entries.map(([, v]) => v);
+  const colors = entries.map(([c]) => cssVar(categoryColor.get(c) || '--cat-6'));
+  if (charts.cat) { charts.cat.destroy(); }
+  charts.cat = new Chart(el, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: colors, borderRadius: 4, maxBarThickness: 26 }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ' ' + formatVND(ctx.raw),
+          },
+        },
+      },
+      scales: {
+        x: { ticks: { callback: (v) => (v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e3 ? (v / 1e3) + 'k' : v) } },
+        y: { ticks: { autoSkip: false } },
+      },
+    },
+  });
+}
 
-  document.getElementById('income-total').textContent = income === null ? '—' : formatVND(income);
-  document.getElementById('income-difference').textContent = income === null || spend === null
-    ? '—' : formatVND(income - spend);
-  document.getElementById('income-bank-note').textContent = bank === 'all'
-    ? 'Tất cả bank: thu nhập chỉ lấy từ MBB, không so sánh được với tổng chi tiêu mọi bank.'
-    : showMBB ? '' : 'Bank này chưa có dữ liệu thu nhập.';
-  document.getElementById('income-coverage-note').textContent = showMBB
+function renderTrendChart(selectedMonth) {
+  const el = document.getElementById('trend-chart');
+  if (!selectedMonth) {
+    if (charts.trend) { charts.trend.destroy(); charts.trend = null; }
+    return;
+  }
+  const months = [...new Set(rows.map((r) => r.date.slice(0, 7)))].sort();
+  const windowMonths = months.slice(-6);
+  const labels = windowMonths.map((m) => formatMonthShort(m));
+  const spendData = windowMonths.map((m) =>
+    spendingRows
+      .filter((r) => r.date.slice(0, 7) === m && (bankState === 'all' || r.bank === bankState))
+      .reduce((s, r) => s + r.amount, 0)
+  );
+  const incomeData = windowMonths.map((m) =>
+    rows
+      .filter((r) => r.type === 'income' && r.date.slice(0, 7) === m && r.bank === INCOME_BANK)
+      .reduce((s, r) => s + r.amount, 0)
+  );
+  const selected = windowMonths.includes(selectedMonth) ? selectedMonth : windowMonths[windowMonths.length - 1];
+  const selIdx = windowMonths.indexOf(selected);
+  if (charts.trend) { charts.trend.destroy(); }
+  charts.trend = new Chart(el, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Tổng chi tiêu',
+          data: spendData,
+          borderColor: cssVar('--c-spend'),
+          backgroundColor: hexToRgba(cssVar('--c-spend'), 0.12),
+          pointBackgroundColor: windowMonths.map((m, i) => (m === selected ? cssVar('--c-spend') : cssVar('--color-faint'))),
+          pointRadius: windowMonths.map((m, i) => (m === selected ? 5 : 3)),
+          pointHoverRadius: 6,
+          tension: 0.3,
+          fill: true,
+        },
+        {
+          label: 'Thu nhập MBB',
+          data: incomeData,
+          borderColor: cssVar('--c-income'),
+          pointBackgroundColor: windowMonths.map((m, i) => (m === selected ? cssVar('--c-income') : cssVar('--color-faint'))),
+          pointRadius: windowMonths.map((m, i) => (m === selected ? 5 : 3)),
+          pointHoverRadius: 6,
+          tension: 0.3,
+          borderDash: [5, 3],
+          fill: false,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: { usePointStyle: true, pointStyle: 'line', boxWidth: 24 },
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ` ${ctx.dataset.label}: ${formatVND(ctx.raw)}`,
+          },
+        },
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { callback: (v) => (v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e3 ? (v / 1e3) + 'k' : v) },
+        },
+      },
+    },
+  });
+}
+
+function renderCumulativeChart(month, bank) {
+  const el = document.getElementById('cumulative-chart');
+  if (!month) {
+    if (charts.cum) { charts.cum.destroy(); charts.cum = null; }
+    return;
+  }
+  const [y, m] = month.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const prevMonth = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  const prevDays = new Date(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1, 0).getDate();
+  const cumFor = (mo, maxDay) => {
+    const totals = new Array(maxDay).fill(0);
+    spendingRows.forEach((r) => {
+      if (r.date.slice(0, 7) !== mo) return;
+      if (bank !== 'all' && r.bank !== bank) return;
+      const d = Number(r.date.slice(8, 10));
+      if (d >= 1 && d <= maxDay) totals[d - 1] += r.amount;
+    });
+    let run = 0;
+    return totals.map((v) => (run += v));
+  };
+  const cur = cumFor(month, days);
+  const prevRaw = cumFor(prevMonth, prevDays);
+  const prev = Array.from({ length: days }, (_, i) => (i < prevRaw.length ? prevRaw[i] : null));
+  const labels = Array.from({ length: days }, (_, i) => String(i + 1));
+  if (charts.cum) { charts.cum.destroy(); }
+  charts.cum = new Chart(el, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: formatMonthShort(month),
+          data: cur,
+          borderColor: cssVar('--c-spend'),
+          backgroundColor: hexToRgba(cssVar('--c-spend'), 0.1),
+          fill: true,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          borderWidth: 2,
+          tension: 0,
+        },
+        {
+          label: formatMonthShort(prevMonth),
+          data: prev,
+          borderColor: cssVar('--color-faint'),
+          borderDash: [4, 4],
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          borderWidth: 1.5,
+          fill: false,
+          spanGaps: false,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: { usePointStyle: true, pointStyle: 'line', boxWidth: 24 },
+        },
+        tooltip: {
+          callbacks: {
+            title: (items) => `Ngày ${items[0].label}`,
+            label: (ctx) => ` ${ctx.dataset.label}: ${formatVND(ctx.raw)}`,
+          },
+        },
+      },
+      scales: {
+        x: { ticks: { maxTicksLimit: 10, autoSkip: true } },
+        y: {
+          beginAtZero: true,
+          ticks: { callback: (v) => (v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e3 ? (v / 1e3) + 'k' : v) },
+        },
+      },
+    },
+  });
+}
+
+function renderTopList(filtered) {
+  const el = document.getElementById('top-list');
+  const byMerchant = new Map();
+  filtered.forEach((r) => {
+    const e = byMerchant.get(r.merchant) || { amount: 0, count: 0 };
+    e.amount += r.amount;
+    e.count += 1;
+    byMerchant.set(r.merchant, e);
+  });
+  const top = [...byMerchant.entries()].sort((a, b) => b[1].amount - a[1].amount).slice(0, 5);
+  const max = top.length ? top[0][1].amount : 1;
+  el.innerHTML = top.length
+    ? top
+        .map(
+          ([name, v]) => `
+      <div>
+        <div class="flex items-baseline justify-between gap-3">
+          <span class="text-[0.85rem] truncate">${escapeHtml(name)}</span>
+          <span class="text-[0.85rem] font-semibold num whitespace-nowrap">${formatVND(v.amount)}</span>
+        </div>
+        <div class="top-bar"><span style="width:${Math.max(4, Math.round((v.amount / max) * 100))}%"></span></div>
+        <div class="text-[0.72rem] text-muted mt-0.5 num">${v.count} giao dịch</div>
+      </div>`,
+        )
+        .join('')
+    : '<p class="text-[0.8rem] text-muted">Chưa có dữ liệu trong kỳ đã lọc.</p>';
+}
+
+function sortValue(row, key) {
+  if (key === 'amount') return row.amount;
+  if (key === 'merchant') return row.merchant.localeCompare(row.merchant, 'vi');
+  if (key === 'category') return row.category.localeCompare(row.category, 'vi');
+  return row.date;
+}
+
+function updateSortIndicators() {
+  document.querySelectorAll('#txn-table [data-sort]').forEach((th) => {
+    th.setAttribute('aria-sort', th.dataset.sort === sortState.key ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    const ind = th.querySelector('.sort-indicator');
+    if (ind) ind.textContent = th.dataset.sort === sortState.key ? (sortState.dir === 'asc' ? '↑' : '↓') : '';
+  });
+  document.querySelectorAll('#txn-sortbar [data-sort]').forEach((btn) => {
+    const ind = btn.querySelector('.sort-indicator');
+    if (ind) ind.textContent = btn.dataset.sort === sortState.key ? (sortState.dir === 'asc' ? ' ↑' : ' ↓') : '';
+  });
+}
+
+function renderTable(filtered) {
+  const key = sortState.key;
+  const dir = sortState.dir === 'asc' ? 1 : -1;
+  const sorted = [...filtered].sort((a, b) => {
+    const va = sortValue(a, key);
+    const vb = sortValue(b, key);
+    let cmp;
+    if (typeof va === 'string') cmp = va.localeCompare(vb, 'vi');
+    else cmp = va - vb;
+    if (!cmp) cmp = a.date.localeCompare(b.date);
+    return cmp * dir;
+  });
+  updateSortIndicators();
+  const cats = [...categoryColor.keys()];
+  const body = document.getElementById('txn-body');
+  body.innerHTML = sorted
+    .slice(0, visibleCount)
+    .map(
+      (r) => {
+        const assignSel = r.category === BUCKET
+          ? `<select class="ctl ctl-xs" data-action="assign" data-merchant="${escapeHtml(r.merchant)}" data-bank="${escapeHtml(r.bank)}" aria-label="Gán danh mục cho ${escapeHtml(r.merchant)}">${cats
+              .map((c) => `<option value="${escapeHtml(c)}"${c === r.category ? ' selected' : ''}>${escapeHtml(c)}</option>`)
+              .join('')}</select>`
+          : '';
+        const excludeBtn = `<button type="button" class="btn btn-icon btn-xs" data-action="exclude" data-merchant="${escapeHtml(r.merchant)}" data-bank="${escapeHtml(r.bank)}" data-date="${r.date}" data-amount="${r.amount}" title="Loại khỏi tính" aria-label="Loại giao dịch ${escapeHtml(r.merchant)}"><i data-lucide="eye-off" class="icon"></i></button>`;
+        return `
+      <tr>
+        <td class="td whitespace-nowrap num">${r.date}</td>
+        <td class="td truncate max-w-[180px]" title="${escapeHtml(r.merchant)}">${escapeHtml(r.merchant)}</td>
+        <td class="td whitespace-nowrap">${escapeHtml(r.category)}</td>
+        <td class="td whitespace-nowrap max-sm:hidden num">${escapeHtml(r.bank || '')}</td>
+        <td class="td text-right whitespace-nowrap num font-medium">${formatVND(r.amount)}</td>
+        <td class="td text-right whitespace-nowrap">${assignSel} ${excludeBtn}</td>
+      </tr>`;
+      }
+    )
+    .join('');
+  if (!sorted.length) {
+    body.innerHTML = '<tr><td colspan="6" class="td text-center text-muted">Không có giao dịch.</td></tr>';
+  }
+  const mobileList = document.getElementById('txn-list');
+  mobileList.innerHTML = sorted
+    .slice(0, visibleCount)
+    .map(
+      (r) => {
+        const assignSel = r.category === BUCKET
+          ? `<select class="ctl ctl-xs" data-action="assign" data-merchant="${escapeHtml(r.merchant)}" data-bank="${escapeHtml(r.bank)}" aria-label="Gán danh mục cho ${escapeHtml(r.merchant)}">${cats
+              .map((c) => `<option value="${escapeHtml(c)}"${c === r.category ? ' selected' : ''}>${escapeHtml(c)}</option>`)
+              .join('')}</select>`
+          : '';
+        const excludeBtn = `<button type="button" class="btn btn-icon btn-xs" data-action="exclude" data-merchant="${escapeHtml(r.merchant)}" data-bank="${escapeHtml(r.bank)}" data-date="${r.date}" data-amount="${r.amount}" title="Loại khỏi tính" aria-label="Loại giao dịch ${escapeHtml(r.merchant)}"><i data-lucide="eye-off" class="icon"></i></button>`;
+        const actions = assignSel || excludeBtn
+          ? `<div class="flex items-center gap-1 mt-1.5">${assignSel}${excludeBtn}</div>`
+          : '';
+        return `
+    <div class="py-2.5 border-b border-line last:border-0">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="truncate text-[0.9rem]" title="${escapeHtml(r.merchant)}">${escapeHtml(r.merchant)}</div>
+          <div class="text-[0.78rem] text-muted num">${r.date} · ${escapeHtml(r.category)}${r.bank ? ` · ${escapeHtml(r.bank)}` : ''}</div>
+        </div>
+        <div class="text-[0.95rem] font-semibold num whitespace-nowrap">${formatVND(r.amount)}</div>
+      </div>${actions}
+    </div>`;
+      }
+    )
+    .join('');
+  if (!sorted.length) {
+    mobileList.innerHTML = '<p class="text-[0.8rem] text-muted py-2">Không có giao dịch.</p>';
+  }
+  const more = document.getElementById('txn-more');
+  more.innerHTML = sorted.length > visibleCount
+    ? `<button type="button" class="btn btn-ghost text-[0.8rem]">Xem thêm (${sorted.length - visibleCount})</button>`
+    : '';
+}
+
+function renderIncome(month) {
+  const credits = rows.filter((r) => r.bank === INCOME_BANK && r.currency === 'VND'
+    && CREDIT_TYPES.has(r.type) && (!month || r.date.slice(0, 7) === month));
+  const total = credits.filter((r) => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+  const mbbSpend = spendingRows
+    .filter((r) => r.bank === INCOME_BANK && (!month || r.date.slice(0, 7) === month))
+    .reduce((s, r) => s + r.amount, 0);
+  const incomeTotal = document.getElementById('income-total');
+  const difference = document.getElementById('income-difference');
+  const bankNote = document.getElementById('income-bank-note');
+  const coverageNote = document.getElementById('income-coverage-note');
+
+  incomeTotal.textContent = total ? formatVND(total) : '—';
+  if (bankState === INCOME_BANK) {
+    difference.textContent = total ? formatVND(total - mbbSpend) : '—';
+    bankNote.textContent = '';
+    bankNote.style.color = total - mbbSpend >= 0 ? 'var(--c-income)' : 'var(--c-neg)';
+  } else if (bankState === 'all') {
+    difference.textContent = '—';
+    bankNote.textContent = 'Tất cả bank: thu nhập chỉ lấy từ MBB, không so sánh được với tổng chi tiêu mọi bank.';
+    bankNote.style.color = 'var(--color-muted)';
+  } else {
+    difference.textContent = '—';
+    bankNote.textContent = 'Bank này chưa có dữ liệu thu nhập.';
+    bankNote.style.color = 'var(--color-muted)';
+  }
+  coverageNote.textContent = bankState === INCOME_BANK
     ? `Độ phủ dữ liệu thu nhập MBB: ${incomeCoverage.get(month) || 'unknown'}. Mức đầy đủ chưa được kiểm chứng; dấu "—" nghĩa là chưa ghi nhận, không phải bằng 0.`
     : '';
 
   document.getElementById('income-body').innerHTML = credits.length
-    ? credits.sort((a, b) => b.date.localeCompare(a.date)).map(r => `
+    ? [...credits].sort((a, b) => b.date.localeCompare(a.date)).map((r) => `
       <tr>
         <td class="td num whitespace-nowrap text-muted">${escapeHtml(r.date)}</td>
         <td class="td">${CREDIT_TYPES.get(r.type)}</td>
-        <td class="td text-muted">${INCOME_BANK}</td>
+        <td class="td text-muted num">${INCOME_BANK}</td>
         <td class="td max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.merchant || '—')}</td>
         <td class="td text-right font-semibold num whitespace-nowrap">${formatVND(r.amount)}</td>
         <td class="td">${r.type === 'pending' && r.ref ? `
           <div class="flex flex-wrap gap-1">
-            <button type="button" class="ctl text-[0.72rem] px-2 py-1.5" title="Thu nhập" aria-label="Thu nhập" onclick="reviewRow('${escapeHtml(r.ref)}','income')"><i data-lucide="arrow-down-left" class="icon"></i></button>
-            <button type="button" class="ctl text-[0.72rem] px-2 py-1.5" title="Hoàn tiền" aria-label="Hoàn tiền" onclick="reviewRow('${escapeHtml(r.ref)}','refund')"><i data-lucide="undo-2" class="icon"></i></button>
-            <button type="button" class="ctl text-[0.72rem] px-2 py-1.5" title="Hoàn nợ" aria-label="Hoàn nợ" onclick="reviewRow('${escapeHtml(r.ref)}','repayment')"><i data-lucide="hand-coins" class="icon"></i></button>
-            <button type="button" class="ctl text-[0.72rem] px-2 py-1.5" title="Bỏ qua" aria-label="Bỏ qua" onclick="reviewRow('${escapeHtml(r.ref)}','excluded')"><i data-lucide="x" class="icon"></i></button>
+            <button type="button" class="btn btn-ghost text-[0.72rem] px-2 py-1" title="Thu nhập" aria-label="Thu nhập" onclick="reviewRow('${escapeHtml(r.ref)}','income')"><i data-lucide="arrow-down-left" class="icon"></i></button>
+            <button type="button" class="btn btn-ghost text-[0.72rem] px-2 py-1" title="Hoàn tiền" aria-label="Hoàn tiền" onclick="reviewRow('${escapeHtml(r.ref)}','refund')"><i data-lucide="undo-2" class="icon"></i></button>
+            <button type="button" class="btn btn-ghost text-[0.72rem] px-2 py-1" title="Hoàn nợ" aria-label="Hoàn nợ" onclick="reviewRow('${escapeHtml(r.ref)}','repayment')"><i data-lucide="hand-coins" class="icon"></i></button>
+            <button type="button" class="btn btn-ghost text-[0.72rem] px-2 py-1" title="Bỏ qua" aria-label="Bỏ qua" onclick="reviewRow('${escapeHtml(r.ref)}','excluded')"><i data-lucide="x" class="icon"></i></button>
           </div>` : ''}</td>
       </tr>`).join('')
-    : `<tr><td colspan="6" class="td text-center text-muted py-5">Chưa có giao dịch hoàn tiền/ghi nhận cho lựa chọn này.</td></tr>`;
+    : '<tr><td colspan="6" class="td text-center text-muted py-5">Chưa có giao dịch hoàn tiền/ghi nhận cho lựa chọn này.</td></tr>';
 }
 
 async function reviewRow(ref, kind) {
@@ -301,177 +724,13 @@ async function reviewRow(ref, kind) {
   await load();
 }
 
-function renderTrendChart(bank) {
-  const spend = new Map(), income = new Map();
-  function addMonthly(totals, r) {
-    const m = r.date.slice(0, 7);
-    if (MONTH_KEY.test(m)) totals.set(m, (totals.get(m) ?? 0) + r.amount);
-  }
-  spendingRows.forEach(r => {
-    if (bank !== 'all' && r.bank !== bank) return;
-    addMonthly(spend, r);
-  });
-
-  const datasets = [{ label: 'Chi tiêu', data: null, borderColor: cssVar('--c-spend'), backgroundColor: cssVar('--c-spend'), pointRadius: 2 }];
-  let months;
-  if (bank === INCOME_BANK) {
-    rows.forEach(r => {
-      if (r.type === 'income' && r.bank === INCOME_BANK && r.currency === 'VND') addMonthly(income, r);
-    });
-    // Include intervening months so the lines do not bridge unobserved periods.
-    const knownMonths = [...incomeCoverage.keys(), ...spend.keys(), ...income.keys()].sort();
-    months = [];
-    if (knownMonths.length) {
-      const monthIndex = key => Number(key.slice(0, 4)) * 12 + Number(key.slice(5)) - 1;
-      const end = monthIndex(knownMonths.at(-1));
-      for (let i = monthIndex(knownMonths[0]); i <= end; i++) {
-        months.push(`${String(Math.floor(i / 12)).padStart(4, '0')}-${String(i % 12 + 1).padStart(2, '0')}`);
-      }
-    }
-    datasets[0].data = months.map(m => spend.get(m) ?? null);
-    datasets.push({ label: 'Thu nhập', data: months.map(m => income.get(m) ?? null), borderColor: cssVar('--c-income'), backgroundColor: cssVar('--c-income'), pointRadius: 2 });
-  } else {
-    months = [...spend.keys()].sort();
-    datasets[0].data = months.map(m => spend.get(m));
-  }
-
-  if (charts.trend) charts.trend.destroy();
-  charts.trend = new Chart(document.getElementById('trend-chart'), {
-    type: 'line',
-    data: { labels: months.map(formatMonthShort), datasets },
-    options: {
-      responsive: true, maintainAspectRatio: false, animation: false, spanGaps: false,
-      plugins: {
-        legend: { display: datasets.length > 1, labels: { boxWidth: 10, boxHeight: 10 } },
-        tooltip: { callbacks: {
-          label: ctx => `${ctx.dataset.label}: ${formatVND(ctx.parsed.y)}`,
-          footer: items => bank === INCOME_BANK && months[items[0]?.dataIndex]
-            ? `Độ phủ thu nhập: ${incomeCoverage.get(months[items[0].dataIndex]) || 'unknown'}` : '',
-        } },
-      },
-      scales: {
-        x: { grid: { display: false }, ticks: { color: cssVar('--color-muted') } },
-        y: { grid: { color: cssVar('--color-line') }, ticks: { color: cssVar('--color-muted'), callback: v => formatAxis(v) } },
-      },
-    },
-  });
-}
-
-function renderCategoryChart(byCat) {
-  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-  const labels = entries.map(e => e[0]);
-  const data = entries.map(e => e[1]);
-  if (charts.category) charts.category.destroy();
-  charts.category = new Chart(document.getElementById('category-chart'), {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [{
-        label: 'Tổng (₫)', data,
-        backgroundColor: entries.map(e => cssVar(categoryColor.has(e[0]) ? `--cat-${categoryColor.get(e[0]) + 1}` : '--cat-6')),
-        borderRadius: 3, barPercentage: 0.72,
-      }],
-    },
-    options: {
-      indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ` ${formatVND(ctx.parsed.x)} ` } },
-      },
-      scales: {
-        x: { grid: { color: cssVar('--color-line') }, ticks: { color: cssVar('--color-muted'), callback: v => formatAxis(v) } },
-        y: { grid: { display: false }, ticks: { color: cssVar('--color-ink'), font: { size: 11 } } },
-      },
-    },
-  });
-}
-
-function renderTable(filtered) {
-  const body = document.getElementById('txn-body');
-  const sorted = [...filtered].sort((a, b) => {
-    const va = a[sortState.key], vb = b[sortState.key];
-    let cmp;
-    if (typeof va === 'number' && typeof vb === 'number') {
-      cmp = va - vb;
-    } else {
-      cmp = String(va).localeCompare(String(vb));
-    }
-    return sortState.dir === 'asc' ? cmp : -cmp;
-  });
-  const shown = sorted.slice(0, visibleCount);
-  body.innerHTML = sorted.length
-    ? shown.map(r => `
-    <tr class="hover:bg-app-bg/70">
-      <td class="td num whitespace-nowrap text-muted">${escapeHtml(r.date)}</td>
-      <td class="td max-w-[300px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.merchant)}</td>
-      <td class="td">${chipHtml(r.category)}</td>
-      <td class="td text-muted max-sm:hidden">${escapeHtml(r.bank)}</td>
-      <td class="td text-right font-semibold num whitespace-nowrap">${formatVND(r.amount)}</td>
-    </tr>`).join('')
-    : `<tr><td colspan="5" class="td text-center text-muted py-6">Không có giao dịch khớp bộ lọc.</td></tr>`;
-  renderTxnList(shown);
-  renderTxnMore(sorted.length);
-  updateSortIndicators();
-}
-
-// Mobile (<sm): two-line list rows instead of the table — merchant + amount on
-// line one, date · category · bank on line two. No horizontal scrolling.
-function renderTxnList(sorted) {
-  const el = document.getElementById('txn-list');
-  el.innerHTML = sorted.length
-    ? sorted.map(r => `
-    <div class="flex items-start justify-between gap-3 py-2 border-b border-line last:border-b-0">
-      <div class="min-w-0">
-        <div class="text-[0.9rem]">${escapeHtml(r.merchant)}</div>
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.75rem] text-muted mt-0.5">
-          <span class="num whitespace-nowrap">${escapeHtml(r.date)}</span>
-          ${chipHtml(r.category)}
-          <span class="whitespace-nowrap">${escapeHtml(r.bank)}</span>
-        </div>
-      </div>
-      <div class="font-semibold num whitespace-nowrap text-[0.9rem]">${formatVND(r.amount)}</div>
-    </div>`).join('')
-    : '<p class="text-[0.85rem] text-muted text-center py-4">Không có giao dịch khớp bộ lọc.</p>';
-}
-
-// The table + mobile list render at most `visibleCount` rows; this expands the
-// window. Reset on filter change (render), kept across sorts (applySort).
-function renderTxnMore(total) {
-  const wrap = document.getElementById('txn-more');
-  if (!wrap) return;
-  const remaining = total - Math.min(visibleCount, total);
-  if (!total || remaining <= 0) { wrap.innerHTML = ''; return; }
-  const next = Math.min(PAGE_SIZE, remaining);
-  wrap.innerHTML = `<button type="button" class="ctl text-[0.78rem]" id="txn-more-btn"><i data-lucide="chevron-down" class="icon"></i> Hiện thêm ${next} · còn ${remaining.toLocaleString('vi-VN')}</button>`;
-  document.getElementById('txn-more-btn').addEventListener('click', () => {
-    visibleCount += PAGE_SIZE;
-    renderTable(currentFiltered);
-  });
-  refreshIcons();
-}
-
-function updateSortIndicators() {
-  document.querySelectorAll('#txn-table th[data-sort], #txn-sortbar [data-sort]').forEach(th => {
-    const key = th.dataset.sort;
-    const active = key === sortState.key;
-    if (th.tagName === 'TH') {
-      th.setAttribute('aria-sort', active ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none');
-    }
-    const indicator = th.querySelector('.sort-indicator');
-    if (!indicator) return;
-    indicator.textContent = active ? (sortState.dir === 'asc' ? '▲' : '▼') : '';
-  });
-}
-
+// Chart theme sync (fonts/colors read from CSS vars)
 Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
 Chart.defaults.color = cssVar('--color-muted');
-
 window.addEventListener('themechange', () => {
   Chart.defaults.color = cssVar('--color-muted');
-  if (!rows.length) return;
-  renderTrendChart(lastBank);
-  renderCategoryChart(lastByCat);
-  renderTable(currentFiltered);
+  renderCategoryChart(currentFiltered, lastMonth);
+  renderTrendChart(lastMonth);
+  renderCumulativeChart(lastMonth, lastBank);
 });
-
 load();

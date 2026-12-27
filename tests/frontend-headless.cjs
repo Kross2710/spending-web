@@ -13,38 +13,48 @@ const checkInBrowser = String(async function () {
   const $ = id => document.getElementById(id);
   const expect = (value, message) => { if (!value) throw new Error(message); };
   const pick = (id, value) => { $(id).value = value; $(id).dispatchEvent(new Event('change')); };
+  const clickBank = bank => document.querySelector(`#bank-segment [data-bank="${bank}"]`).click();
   try {
-    for (let i = 0; !Chart.getChart('trend-chart') && i < 100; i++) {
+    for (let i = 0; !window.Chart && i < 100; i++) {
       await new Promise(resolve => setTimeout(resolve, 25));
     }
-    expect($('month-select').value === '2026-11', 'Coverage-only month is unavailable');
-    expect($('income-total').textContent === '—', 'Missing income rendered as a number');
-    expect($('income-trend-section').hidden, 'Comparison is visible for all banks');
-    pick('month-select', '2026-10');
-    expect($('income-total').textContent === '300 ₫', 'Income total is wrong');
-    expect($('income-difference').textContent === '—', 'Mixed-bank difference was rendered');
-    expect($('income-bank-note').textContent.includes('MBB only'), 'All-bank warning is missing');
+    expect(window.Chart, 'Chart.js never loaded');
+    for (let i = 0; !Chart.getChart('category-chart') && i < 100; i++) {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    expect($('month-select').value === '2026-10', 'Latest month is unavailable');
+    expect($('pending-badge').textContent === '1', 'Pending badge is wrong');
+    expect($('top-list').textContent.includes('Shop'), 'Top list is missing the fixture merchant');
     expect($('txn-body').rows.length === 2, 'Spend table includes a credit');
     $('txn-table').querySelector('th[data-sort=date]').click();
     expect($('txn-body').rows[0].cells[0].textContent === '2026-10-12', 'Spending date sort is broken');
-    pick('bank-select', 'MBB');
+    pick('month-select', '2026-09');
+    expect($('income-total').textContent === '200 ₫', 'September income total is wrong');
+    expect($('pending-badge').hidden, 'Pending badge leaks across months');
+    pick('month-select', '2026-10');
+    expect($('income-total').textContent === '300 ₫', 'Income total is wrong');
+    expect($('income-difference').textContent === '—', 'Mixed-bank difference was rendered');
+    expect($('income-bank-note').textContent.includes('Tất cả bank'), 'All-bank warning is missing');
+    clickBank('MBB');
     expect($('income-difference').textContent === '200 ₫', 'MBB difference is wrong');
     expect($('income-coverage-note').textContent.includes('partial'), 'Coverage status is missing');
-    const credits = [...$('income-body').rows].map(tr => tr.cells[1].textContent).sort();
-    expect(credits.join(',') === 'Income,Pending,Refund,Repayment', 'Credit types are missing');
-    expect(!document.body.innerText.includes('PRIVATE'), 'Private fixture fields were rendered');
-    const chart = Chart.getChart('income-trend-chart');
-    expect(chart.data.datasets[1].data.join(',') === '200,300,', 'The monthly series is wrong');
-    const ctx = chart.ctx;
-    const data = ctx.getImageData(0, 0, chart.canvas.width, chart.canvas.height).data;
+    const cum = Chart.getChart('cumulative-chart');
+    expect(cum, 'Cumulative chart missing');
+    expect(cum.data.datasets[0].data.at(-1) === 100, 'Cumulative total is wrong');
+    const ctx = cum.ctx;
+    const data = ctx.getImageData(0, 0, cum.canvas.width, cum.canvas.height).data;
     let colored = 0;
     for (let i = 0; i < data.length; i += 4) {
       const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
       if (data[i + 3] > 128 && Math.max(r, g, b) - Math.min(r, g, b) > 40) colored++;
     }
-    expect(colored > 400, 'Comparison canvas did not paint data');
-    pick('bank-select', 'VietinBank');
-    expect($('income-trend-section').hidden && !Chart.getChart('income-trend-chart'), 'MBB chart was not removed');
+    expect(colored > 200, 'Cumulative canvas did not paint data');
+    $('add-btn').click();
+    expect(!$('add-modal').hidden, 'Add modal did not open');
+    expect($('add-category').options.length > 0, 'Add form categories are empty');
+    $('add-modal').querySelector('[data-close]').click();
+    expect($('add-modal').hidden, 'Add modal did not close');
+    expect(!document.body.innerText.includes('PRIVATE'), 'Private fixture fields were rendered');
     expect(window.fixtureErrors.length === 0, window.fixtureErrors.join(', '));
     await fetch('/result', { method: 'POST', body: 'PASS' });
   } catch (error) {
@@ -55,7 +65,7 @@ const checkInBrowser = String(async function () {
 test('Firefox headless renders and filters the dashboard against fixture APIs', async t => {
   if (spawnSync(firefox, ['--version']).status !== 0) return t.skip('Firefox not installed');
   const row = (type, amount, date, bank = 'MBB') => ({
-    type, amount, date, bank, currency: 'VND', merchant: type === 'spend' ? 'Shop' : 'PRIVATE',
+    type, amount, date, bank, currency: 'VND', merchant: type === 'spend' ? 'Shop' : 'Salary Co',
     category: 'Groceries', ref: 'PRIVATE', email: 'PRIVATE',
   });
   const fixture = [

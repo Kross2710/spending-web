@@ -125,6 +125,32 @@ async def api_review_pending(payload: dict = Body(...)):
     return JSONResponse({"ok": True, "month": month}, headers={'Cache-Control': 'no-store'})
 
 
+@app.post("/api/add")
+async def api_add(payload: dict = Body(...)):
+    merchant = str(payload.get("merchant") or "").strip()
+    category = str(payload.get("category") or "").strip()
+    bank = str(payload.get("bank") or "").strip()
+    date = str(payload.get("date") or "").strip()
+    amount = payload.get("amount")
+    source = str(payload.get("source") or "").strip()
+    if not merchant or not category or not bank:
+        raise HTTPException(status_code=400, detail="merchant, category and bank are required")
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", date):
+        raise HTTPException(status_code=400, detail="date must be YYYY-MM-DD")
+    try:
+        amount = int(amount)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="amount must be a positive integer")
+    if amount <= 0:
+        raise HTTPException(status_code=400, detail="amount must be a positive integer")
+    try:
+        ledger.add(LEDGER, merchant=merchant, amount=amount, row_date=date,
+                   category=category, bank=bank, source=source)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return JSONResponse({"ok": True}, headers={'Cache-Control': 'no-store'})
+
+
 async def _toggle_type(payload: dict, excluded: bool) -> dict:
     merchant = str(payload.get("merchant") or "").strip()
     bank = str(payload.get("bank") or "").strip()

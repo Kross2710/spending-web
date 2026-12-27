@@ -127,6 +127,37 @@ def append(path, row):
     return bool(append_many(path, [row]))
 
 
+def add(path, merchant, amount, row_date, category, bank, source=''):
+    """Append a manually entered spend row (dashboard quick-add)."""
+    merchant = str(merchant).strip()
+    category = str(category).strip()
+    bank = str(bank).strip()
+    if not merchant or not category or not bank:
+        raise ValueError('merchant, category and bank are required')
+    try:
+        date.fromisoformat(str(row_date))
+    except ValueError as exc:
+        raise ValueError('date must be YYYY-MM-DD') from exc
+    try:
+        amt = Decimal(str(amount))
+        if not amt.is_finite() or amt <= 0 or amt != amt.to_integral_value():
+            raise ValueError('amount must be a positive whole VND number')
+    except InvalidOperation as exc:
+        raise ValueError('amount must be a positive whole VND number') from exc
+    row = {key: '' for key in COLUMNS}
+    row.update({
+        'date': str(row_date), 'merchant': merchant, 'amount': str(int(amt)),
+        'currency': 'VND', 'category': category, 'source': str(source).strip() or 'manual',
+        'bank': bank, 'type': 'spend', 'ref': '',
+    })
+    _snapshot_once(path)
+    with locked(path) as path:
+        rows = read(path)
+        rows.append(row)
+        write(path, rows)
+    return row
+
+
 def review(path, ref, kind):
     if kind not in INCOMING - {'pending'}:
         raise ValueError('Invalid review decision')
@@ -168,6 +199,11 @@ def assign_category(path, merchant, bank, category, bucket='Chuyển khoản chu
             _snapshot_once(path)
             write(path, rows)
         return changed
+
+
+def snapshot(path):
+    """Public wrapper: one-time-per-day pre-write snapshot of the live ledger."""
+    _snapshot_once(path)
 
 
 def set_excluded(path, merchant, bank, row_date, amount, excluded):
