@@ -44,7 +44,7 @@ async function dashboard(ledger, coverage = {}, { month = '' } = {}) {
     getElementById: node,
     querySelectorAll: () => [],
     addEventListener() {},
-    createElement: () => ({}),
+    createElement: () => makeNode('dyn'),
     documentElement: makeNode('root'),
     body: makeNode('body'),
   };
@@ -153,4 +153,18 @@ test('quick-add modal validates and posts to /api/add', async () => {
   await node('add-form').submit({ preventDefault() {} });
   assert.equal(requests.filter(url => url === '/api/add').length, 1);
   assert.equal(node('add-modal').hidden, true);
+});
+
+test('exclude shows an undo toast that restores the row', async () => {
+  const { node, requests } = await dashboard([txn('spend', 5, '2026-10-10')], {}, { month: '2026-10' });
+  const fakeBtn = { dataset: { action: 'exclude', merchant: 'Corner Shop', bank: 'MBB', date: '2026-10-10', amount: '5' } };
+  node('txn-body').click({ target: { closest: (sel) => (sel === 'button[data-action]' ? fakeBtn : null) } });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(requests.filter(url => url === '/api/exclude').length, 1);
+  assert.match(node('toast-wrap').innerHTML, /Hoàn tác/);
+  const undoBtn = { dataset: { merchant: 'Corner Shop', bank: 'MBB', date: '2026-10-10', amount: '5' } };
+  node('toast-wrap').click({ target: { closest: (sel) => (sel === 'button.toast-undo' ? undoBtn : null) } });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(requests.filter(url => url === '/api/restore').length, 1);
+  assert.equal(node('toast-wrap').innerHTML, '');
 });

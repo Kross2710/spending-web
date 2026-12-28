@@ -205,6 +205,56 @@ h1, h2, h3 {
   }
 }
 
+/* Toast: bottom-center pill with an optional undo action; sits above the mobile dock. */
+#toast-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 480px);
+  padding: 9px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 0.82rem;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
+  animation: toast-in 0.2s ease;
+}
+.toast > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toast-undo {
+  color: var(--color-accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.toast-undo:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (max-width: 767px) {
+  #toast-wrap {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Cards: flat surface + hairline border; elevation via luminance, not shadow. */
 .card {
   background: var(--color-card);

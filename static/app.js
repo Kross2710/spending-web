@@ -155,6 +155,17 @@ function bindEvents() {
   document.getElementById('txn-body').addEventListener('change', onTxnActionChange);
   document.getElementById('txn-list').addEventListener('click', onTxnActionClick);
   document.getElementById('txn-list').addEventListener('change', onTxnActionChange);
+  document.getElementById('toast-wrap').addEventListener('click', (e) => {
+    const btn = e.target.closest('button.toast-undo');
+    if (!btn) return;
+    const { merchant, bank, date, amount } = btn.dataset;
+    document.getElementById('toast-wrap').innerHTML = '';
+    fetch('/api/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ merchant, bank, date, amount: Number(amount) }),
+    }).then((res) => { if (res.ok) load(); });
+  });
   // Quick-add modal.
   document.getElementById('add-btn').addEventListener('click', openAddModal);
   document.getElementById('add-form').addEventListener('submit', submitAdd);
@@ -178,8 +189,24 @@ function onTxnActionClick(e) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ merchant, bank, date, amount: Number(amount) }),
-    }).then((res) => (res.ok ? load() : null)).finally(() => { btn.disabled = false; });
+    }).then((res) => {
+      if (!res.ok) return null;
+      load();
+      showToast(`Đã loại "${merchant}" khỏi tính`, { merchant, bank, date, amount });
+      return null;
+    }).finally(() => { btn.disabled = false; });
   }
+}
+
+let toastTimer = null;
+function showToast(message, undo) {
+  const wrap = document.getElementById('toast-wrap');
+  wrap.innerHTML = undo
+    ? `<div class="toast" role="status"><span>${escapeHtml(message)}</span><button type="button" class="toast-undo" data-merchant="${escapeHtml(undo.merchant)}" data-bank="${escapeHtml(undo.bank)}" data-date="${undo.date}" data-amount="${undo.amount}">Hoàn tác</button></div>`
+    : `<div class="toast" role="status"><span>${escapeHtml(message)}</span></div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { wrap.innerHTML = ''; }, 6000);
+  if (toastTimer && toastTimer.unref) toastTimer.unref();
 }
 
 function onTxnActionChange(e) {
