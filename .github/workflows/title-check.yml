@@ -1,0 +1,28 @@
+name: Title area
+
+# Checks that a pull request or issue title starts with its area: [UI], [Server], [Ledger], [Scanner], [Docs] or [Other].
+# It reads the title only: no checkout, no labels, no comments, no write access.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  issues:
+    types: [opened, edited, reopened]
+
+permissions: {}
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
+        run: |
+          case "$TITLE" in
+            "[UI] "?*|"[Server] "?*|"[Ledger] "?*|"[Scanner] "?*|"[Docs] "?*|"[Other] "?*)
+              echo "Title OK: $TITLE" ;;
+            *)
+              echo "::error::The title must start with its area and then a short description. Allowed areas: [UI], [Server], [Ledger], [Scanner], [Docs], [Other]. Example: \"[UI] fix chart legend on mobile\". Your title: $TITLE"
+              exit 1 ;;
+          esac

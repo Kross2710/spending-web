@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in spending-web doesn't work as expected
+title: "[UI] "
+labels: ["bug"]
+body:
+  - type: markdown
+    value: |
+      Thanks for the report. Read [AGENTS.md](https://github.com/Kross2710/spending-web/blob/main/AGENTS.md) first.
+
+      Search the [existing issues](https://github.com/Kross2710/spending-web/issues?q=is%3Aissue) first: this may already be tracked, and new evidence belongs in that thread.
+
+      Write only what you saw. Do not guess at steps, errors or severity.
+
+      **The title must start with its area:** [UI], [Server], [Ledger], [Scanner], [Docs] or [Other]. Choose the same one below.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Start the issue title with the same area in square brackets, for example "[UI] chart legend overlaps on mobile". Pick Other if none fits.
+      options:
+        - "[UI]  (templates/, static/, charts, table, modals)"
+        - "[Server]  (main.py, FastAPI routes)"
+        - "[Ledger]  (ledger.py, monthly.py, CSV parsing)"
+        - "[Scanner]  (scripts/spending.py, Gmail scanning)"
+        - "[Docs]  (README, documentation)"
+        - "[Other]  (anything else, including setup and deployment)"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you got, and what you expected instead. Paste the exact error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Smallest steps or command that reproduce it
+      description: The shortest list of steps that shows the problem. If you cannot make it happen again, say so here.
+    validations:
+      required: false
+  - type: dropdown
+    id: reproduction-status
+    attributes:
+      label: Reproduction status
+      options:
+        - Reproduced locally
+        - Unconfirmed static analysis (I read code or ran a scanner; I did not see it fail)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, browser (for UI issues), and commit if known.
+      placeholder: "Arch Linux · Python 3.12 · Firefox · 29eeb7f"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste the relevant output (uvicorn logs, traceback, browser console). Remove private data first.
+      render: text
+    validations:
+      required: false

@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest something new or an improvement
+title: "[UI] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    value: |
+      Explain what you want in plain language. Read [AGENTS.md](https://github.com/Kross2710/spending-web/blob/main/AGENTS.md) first.
+
+      **The title must start with its area:** [UI], [Server], [Ledger], [Scanner], [Docs] or [Other]. Choose the same one below.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Start the issue title with the same area in square brackets, for example "[Ledger] split a category across months". Pick Other if none fits.
+      options:
+        - "[UI]  (templates/, static/, charts, table, modals)"
+        - "[Server]  (main.py, FastAPI routes)"
+        - "[Ledger]  (ledger.py, monthly.py, CSV parsing)"
+        - "[Scanner]  (scripts/spending.py, Gmail scanning)"
+        - "[Docs]  (README, documentation)"
+        - "[Other]  (anything else, including setup and deployment)"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What do you want to do?
+      description: Describe the goal rather than the implementation. Say who needs it and why.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What do you do today instead?
+      description: The workaround you use now, if there is one.
+    validations:
+      required: false
