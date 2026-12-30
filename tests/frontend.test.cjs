@@ -15,6 +15,7 @@ async function dashboard(ledger, coverage = {}, { month = '' } = {}) {
   const ids = [...template.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id);
   const makeNode = id => ({
     id, markup: '', textContent: '', value: '', hidden: false, dataset: {}, style: {},
+    classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
     set innerHTML(html) {
       this.markup = html;
       if (id.endsWith('-select')) this.value = html.match(/<option value="([^"]*)"/)?.[1] || '';
@@ -167,4 +168,28 @@ test('exclude shows an undo toast that restores the row', async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(requests.filter(url => url === '/api/restore').length, 1);
   assert.equal(node('toast-wrap').innerHTML, '');
+});
+
+test('donut, direction arrows and category chips render alongside the bar chart', async () => {
+  const { node, charts } = await dashboard(
+    [txn('spend', 100, '2026-10-10', 'MBB', { category: 'Ăn uống' }),
+     txn('spend', 50, '2026-10-10', 'MBB', { category: 'Đi lại' }),
+     txn('income', 300)], {}, { month: '2026-10' });
+  const donut = charts.get('category-donut');
+  assert.ok(donut, 'Donut chart missing');
+  assert.equal(donut.type, 'doughnut');
+  assert.deepEqual(Array.from(donut.data.datasets[0].data), [100, 50]);
+  assert.match(node('txn-body').innerHTML, /amt-arrow down/);
+  assert.match(node('txn-body').innerHTML, /cat-emoji/);
+  assert.match(node('txn-body').innerHTML, /🍜/);
+  assert.match(node('income-body').innerHTML, /amt-arrow up/);
+});
+
+test('budget bar shows month spend against the default budget', async () => {
+  const { node } = await dashboard([txn('spend', 2500000)], {}, { month: '2026-10' });
+  assert.equal(node('budget-month').textContent, '10/2026');
+  assert.match(node('budget-spent').textContent, /2\.500\.000/);
+  assert.equal(node('budget-pct').textContent, '25%');
+  assert.match(node('budget-left').textContent, /còn/);
+  assert.equal(node('budget-bar').style.width, '25%');
 });

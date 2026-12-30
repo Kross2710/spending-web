@@ -25,6 +25,25 @@ const CREDIT_TYPES = new Map([
   ['pending', 'Chờ ghi nhận'],
 ]);
 const COVERAGE_STATUSES = new Set(['partial', 'observed', 'unknown']);
+const CATEGORY_ICONS = new Map([
+  ['Ăn uống', '🍜'],
+  ['Mua sắm', '🛍️'],
+  ['Đi lại', '🛵'],
+  ['Giải trí', '🎮'],
+  ['Y tế', '💊'],
+  ['Du lịch', '✈️'],
+  ['Gửi xe', '🅿️'],
+  ['Bảo hiểm', '🛡️'],
+  ['Gym', '🏋️'],
+  ['Khác', '🏷️'],
+  ['Chuyển khoản chung', '🔁'],
+]);
+const catIcon = (category) => CATEGORY_ICONS.get(category) || '📦';
+const catChip = (category) =>
+  `<span class="cat-chip"><span class="cat-emoji" aria-hidden="true">${catIcon(category)}</span>${escapeHtml(category)}</span>`;
+const amountArrow = (kind) =>
+  `<span class="amt-arrow ${kind}" aria-hidden="true">${kind === 'up' ? '↑' : '↓'}</span>`;
+const INCOME_ARROW = new Map([['income', 'up'], ['refund', 'up'], ['repayment', 'down'], ['pending', 'neutral']]);
 
 function assignCategoryColors(categories) {
   const next = new Map();
@@ -175,6 +194,15 @@ function bindEvents() {
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !document.getElementById('add-modal').hidden) closeAddModal();
+  });
+  document.getElementById('budget-edit').addEventListener('click', () => {
+    if (typeof prompt !== 'function') return;
+    const v = prompt('Ngân sách tháng (VND):', String(getBudget()));
+    const n = parseAmountClient(v || '');
+    if (n && n > 0) {
+      try { localStorage.setItem('spending-budget', String(n)); } catch (e) { /* private mode */ }
+      renderBudget(lastMonth);
+    }
   });
   // NOTE: #theme-toggle is owned by theme.js (global delegation) — do not bind here.
 }
@@ -346,13 +374,52 @@ function render() {
   filterCount.hidden = !activeFilters;
 
   renderCategoryChart(filtered, month);
+  renderCategoryDonut(filtered, month);
   renderTrendChart(month);
   renderCumulativeChart(month, bankState);
   renderTopList(filtered);
   renderTable(filtered);
   renderIncome(month);
+  renderBudget(month);
   updatePendingBadge(month);
   refreshIcons();
+}
+
+const DEFAULT_BUDGET = 10000000;
+function getBudget() {
+  try {
+    const v = Number(localStorage.getItem('spending-budget'));
+    return v > 0 ? v : DEFAULT_BUDGET;
+  } catch (e) {
+    return DEFAULT_BUDGET;
+  }
+}
+
+/* Monthly budget bar: month spend (bank filter only — filters are for the
+   tables) against the budget, stored in localStorage. */
+function renderBudget(month) {
+  const monthSpend = spendingRows
+    .filter((r) => (!month || r.date.slice(0, 7) === month) && (bankState === 'all' || r.bank === bankState))
+    .reduce((s, r) => s + r.amount, 0);
+  const budget = getBudget();
+  const pct = budget > 0 ? Math.round((monthSpend / budget) * 100) : 0;
+  document.getElementById('budget-month').textContent = month ? formatMonthShort(month) : '—';
+  document.getElementById('budget-spent').textContent = formatVND(monthSpend);
+  const left = budget - monthSpend;
+  document.getElementById('budget-left').textContent =
+    left >= 0 ? `còn ${formatVND(left)}` : `vượt ${formatVND(-left)}`;
+  document.getElementById('budget-pct').textContent = `${pct}%`;
+  const badge = document.getElementById('budget-pct');
+  if (badge.classList) {
+    badge.classList.toggle('warn', pct >= 70 && pct < 100);
+    badge.classList.toggle('over', pct >= 100);
+  }
+  const bar = document.getElementById('budget-bar');
+  bar.style.width = `${Math.min(100, pct)}%`;
+  if (bar.classList) {
+    bar.classList.toggle('warn', pct >= 70 && pct < 100);
+    bar.classList.toggle('over', pct >= 100);
+  }
 }
 
 function updatePendingBadge(month) {
@@ -404,6 +471,78 @@ function renderCategoryChart(filtered, month) {
         y: { ticks: { autoSkip: false } },
       },
     },
+  });
+}
+
+// Doughnut beside the bar chart: share of the month by category with the month
+// total in the middle. Same >=1% visibility rule so the two never disagree.
+const donutCenterPlugin = {
+  id: 'donutCenter',
+  afterDraw(chart, _args, opts) {
+    const meta = chart.getDatasetMeta(0);
+    if (!opts || !opts.text || !meta.data.length) return;
+    const { x, y } = meta.data[0];
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = cssVar('--color-ink');
+    ctx.font = `700 15px ${Chart.defaults.font.family}`;
+    ctx.fillText(opts.text, x, y - 8);
+    ctx.fillStyle = cssVar('--color-muted');
+    ctx.font = `500 11px ${Chart.defaults.font.family}`;
+    ctx.fillText(opts.sub || '', x, y + 11);
+    ctx.restore();
+  },
+};
+
+function renderCategoryDonut(filtered, month) {
+  const el = document.getElementById('category-donut');
+  const wrap = el.parentElement;
+  if (!month) {
+    if (charts.donut) { charts.donut.destroy(); charts.donut = null; }
+    if (wrap) wrap.hidden = true;
+    return;
+  }
+  const byCat = {};
+  const total = filtered.reduce((s, r) => s + r.amount, 0);
+  filtered.forEach((r) => { byCat[r.category] = (byCat[r.category] || 0) + r.amount; });
+  const entries = Object.entries(byCat).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const monthTotal = entries.reduce((s, [, v]) => s + v, 0);
+  const visible = entries.filter(([, v]) => v >= 0.01 * monthTotal);
+  if (charts.donut) { charts.donut.destroy(); charts.donut = null; }
+  if (!visible.length) { if (wrap) wrap.hidden = true; return; }
+  if (wrap) wrap.hidden = false;
+  charts.donut = new Chart(el, {
+    type: 'doughnut',
+    data: {
+      labels: visible.map(([c]) => c),
+      datasets: [{
+        data: visible.map(([, v]) => v),
+        backgroundColor: visible.map(([c]) => cssVar(categoryColor.get(c) || '--cat-6')),
+        borderColor: cssVar('--color-card'),
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
+      animation: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const sum = ctx.dataset.data.reduce((a, b) => a + b, 0) || 1;
+              return ` ${ctx.label}: ${formatVND(ctx.raw)} (${Math.round(ctx.raw / sum * 100)}%)`;
+            },
+          },
+        },
+        donutCenter: { text: formatVND(total), sub: 'tổng chi tháng' },
+      },
+    },
+    plugins: [donutCenterPlugin],
   });
 }
 
@@ -645,9 +784,9 @@ function renderTable(filtered) {
       <tr>
         <td class="td whitespace-nowrap num">${r.date}</td>
         <td class="td truncate max-w-[180px]" title="${escapeHtml(r.merchant)}">${escapeHtml(r.merchant)}</td>
-        <td class="td whitespace-nowrap">${escapeHtml(r.category)}</td>
+        <td class="td whitespace-nowrap">${catChip(r.category)}</td>
         <td class="td whitespace-nowrap max-sm:hidden num">${escapeHtml(r.bank || '')}</td>
-        <td class="td text-right whitespace-nowrap num font-medium">${formatVND(r.amount)}</td>
+        <td class="td text-right whitespace-nowrap num font-medium">${amountArrow('down')}${formatVND(r.amount)}</td>
         <td class="td text-right whitespace-nowrap">${assignSel} ${excludeBtn}</td>
       </tr>`;
       }
@@ -675,9 +814,9 @@ function renderTable(filtered) {
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <div class="truncate text-[0.9rem]" title="${escapeHtml(r.merchant)}">${escapeHtml(r.merchant)}</div>
-          <div class="text-[0.78rem] text-muted num">${r.date} · ${escapeHtml(r.category)}${r.bank ? ` · ${escapeHtml(r.bank)}` : ''}</div>
+          <div class="text-[0.78rem] text-muted num">${r.date} · ${catChip(r.category)}${r.bank ? ` · ${escapeHtml(r.bank)}` : ''}</div>
         </div>
-        <div class="text-[0.95rem] font-semibold num whitespace-nowrap">${formatVND(r.amount)}</div>
+        <div class="text-[0.95rem] font-semibold num whitespace-nowrap">${amountArrow('down')}${formatVND(r.amount)}</div>
       </div>${actions}
     </div>`;
       }
@@ -729,7 +868,7 @@ function renderIncome(month) {
         <td class="td">${CREDIT_TYPES.get(r.type)}</td>
         <td class="td text-muted num">${INCOME_BANK}</td>
         <td class="td max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap">${escapeHtml(r.merchant || '—')}</td>
-        <td class="td text-right font-semibold num whitespace-nowrap">${formatVND(r.amount)}</td>
+        <td class="td text-right font-semibold num whitespace-nowrap">${amountArrow(INCOME_ARROW.get(r.type) || 'down')}${formatVND(r.amount)}</td>
         <td class="td">${r.type === 'pending' && r.ref ? `
           <div class="flex flex-wrap gap-1">
             <button type="button" class="btn btn-ghost text-[0.72rem] px-2 py-1" title="Thu nhập" aria-label="Thu nhập" onclick="reviewRow('${escapeHtml(r.ref)}','income')"><i data-lucide="arrow-down-left" class="icon"></i></button>
@@ -760,6 +899,7 @@ Chart.defaults.color = cssVar('--color-muted');
 window.addEventListener('themechange', () => {
   Chart.defaults.color = cssVar('--color-muted');
   renderCategoryChart(currentFiltered, lastMonth);
+  renderCategoryDonut(currentFiltered, lastMonth);
   renderTrendChart(lastMonth);
   renderCumulativeChart(lastMonth, lastBank);
 });

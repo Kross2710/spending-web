@@ -87,12 +87,32 @@
       </div>
     </section>
 
+    <section class="card" aria-label="Ngân sách tháng">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="card-title mb-0"><i data-lucide="gauge" class="icon"></i> Ngân sách <span id="budget-month" class="font-normal text-muted"></span></h2>
+        <div class="flex items-center gap-2">
+          <span id="budget-pct" class="badge num"></span>
+          <button type="button" id="budget-edit" class="btn btn-icon btn-xs" title="Sửa ngân sách tháng" aria-label="Sửa ngân sách tháng"><i data-lucide="pencil" class="icon"></i></button>
+        </div>
+      </div>
+      <div class="budget-track"><div id="budget-bar" class="budget-fill"></div></div>
+      <div class="flex items-baseline justify-between gap-3 mt-1.5 text-[0.78rem]">
+        <span id="budget-spent" class="num font-medium"></span>
+        <span id="budget-left" class="num text-muted"></span>
+      </div>
+    </section>
+
     <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div class="card">
         <h2 class="card-title"><i data-lucide="chart-pie" class="icon"></i> Theo danh mục <span id="month-label" class="font-normal text-muted"></span>
           <a id="bucket-link" href="/transfers" class="ml-auto text-[0.78rem] font-normal text-muted hover:text-ink underline underline-offset-2" hidden>Chuyển khoản chung →</a>
         </h2>
-        <div class="h-[300px] relative"><canvas id="category-chart" role="img" aria-label="Chi tiêu theo danh mục"></canvas></div>
+        <div class="flex flex-col lg:flex-row lg:items-center gap-2">
+          <div class="relative h-[160px] w-[160px] mx-auto lg:mx-0 shrink-0">
+            <canvas id="category-donut" role="img" aria-label="Tỷ trọng chi tiêu theo danh mục"></canvas>
+          </div>
+          <div class="relative h-[300px] flex-1 w-full min-w-0"><canvas id="category-chart" role="img" aria-label="Chi tiêu theo danh mục"></canvas></div>
+        </div>
       </div>
       <div class="card">
         <h2 class="card-title"><i data-lucide="trending-up" class="icon"></i> Xu hướng</h2>
