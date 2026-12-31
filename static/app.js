@@ -59,12 +59,16 @@ async function refreshIcons() {
 }
 
 async function load() {
-  const [r, c] = await Promise.all([
+  const [r, c, b] = await Promise.all([
     fetch('/api/ledger'),
     fetch('/api/income-coverage'),
+    fetch('/api/budget'),
   ]);
   rows = await r.json();
   const coveragePayload = await c.json();
+  const budgetPayload = await b.json();
+  serverBudget = budgetPayload && budgetPayload.budget > 0 ? budgetPayload.budget : null;
+  if (serverBudget === null) migrateLegacyBudget();
   incomeCoverage = new Map(
     Object.entries(coveragePayload.months || {})
       .filter(([, status]) => COVERAGE_STATUSES.has(status))
@@ -200,8 +204,15 @@ function bindEvents() {
     const v = prompt('Ngân sách tháng (VND):', String(getBudget()));
     const n = parseAmountClient(v || '');
     if (n && n > 0) {
-      try { localStorage.setItem('spending-budget', String(n)); } catch (e) { /* private mode */ }
-      renderBudget(lastMonth);
+      fetch('/api/budget', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ budget: n }),
+      }).then((res) => {
+        if (!res.ok) return;
+        serverBudget = n;
+        renderBudget(lastMonth);
+      });
     }
   });
   // NOTE: #theme-toggle is owned by theme.js (global delegation) — do not bind here.
@@ -385,18 +396,27 @@ function render() {
   refreshIcons();
 }
 
+let serverBudget = null;
 const DEFAULT_BUDGET = 10000000;
 function getBudget() {
-  try {
-    const v = Number(localStorage.getItem('spending-budget'));
-    return v > 0 ? v : DEFAULT_BUDGET;
-  } catch (e) {
-    return DEFAULT_BUDGET;
-  }
+  return serverBudget > 0 ? serverBudget : DEFAULT_BUDGET;
+}
+
+/* One-time migration: the budget used to live in localStorage (per-browser). */
+function migrateLegacyBudget() {
+  let legacy = null;
+  try { legacy = Number(localStorage.getItem('spending-budget')); } catch (e) { /* private mode */ }
+  if (!(legacy > 0)) return;
+  serverBudget = legacy;
+  fetch('/api/budget', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ budget: legacy }),
+  }).catch(() => {});
 }
 
 /* Monthly budget bar: month spend (bank filter only — filters are for the
-   tables) against the budget, stored in localStorage. */
+   tables) against the budget, stored server-side via /api/budget. */
 function renderBudget(month) {
   const monthSpend = spendingRows
     .filter((r) => (!month || r.date.slice(0, 7) === month) && (bankState === 'all' || r.bank === bankState))
