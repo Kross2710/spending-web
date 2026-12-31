@@ -10,6 +10,7 @@ import ledger
 import json
 import os
 import re
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 # Matches DD-MM-YYYY (e.g. "28-11-2026") so we can normalise to YYYY-MM-DD.
@@ -139,11 +140,12 @@ async def api_add(payload: dict = Body(...)):
     if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", date):
         raise HTTPException(status_code=400, detail="date must be YYYY-MM-DD")
     try:
-        amount = int(amount)
-    except (TypeError, ValueError):
+        amt = Decimal(str(amount))
+    except InvalidOperation:
         raise HTTPException(status_code=400, detail="amount must be a positive integer")
-    if amount <= 0:
+    if not amt.is_finite() or amt <= 0 or amt != amt.to_integral_value():
         raise HTTPException(status_code=400, detail="amount must be a positive integer")
+    amount = int(amt)
     try:
         ledger.add(LEDGER, merchant=merchant, amount=amount, row_date=date,
                    category=category, bank=bank, source=source)
