@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
+import ledger
 import main
 
 HEADER = 'date,merchant,amount,currency,category,source,bank,type,ref\n'
@@ -74,6 +75,18 @@ class WriteAPITest(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             asyncio.run(main.api_exclude({'merchant': 'DUP'}))
         self.assertEqual(ctx.exception.status_code, 400)
+
+    def test_add_with_string_path_snapshots_under_lock(self):
+        # Production calls ledger.add with a str path (main.LEDGER); the
+        # pre-write snapshot must happen inside locked(), not before it.
+        self.path.write_text(HEADER + row('2026-11-01', 'OLD', '1000', 'Ăn uống'),
+                             encoding='utf-8')
+        added = ledger.add(str(self.path), 'QA ADD', 1500, '2026-11-06', 'Ăn uống', 'MBB')
+        self.assertEqual(added['merchant'], 'QA ADD')
+        self.assertEqual([r['merchant'] for r in ledger.read(self.path)], ['OLD', 'QA ADD'])
+        backup = list(self.path.parent.glob('ledger.csv.bak-web-*'))
+        self.assertEqual(len(backup), 1)
+        self.assertIn('OLD,1000', backup[0].read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

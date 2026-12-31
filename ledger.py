@@ -150,8 +150,11 @@ def add(path, merchant, amount, row_date, category, bank, source=''):
         'currency': 'VND', 'category': category, 'source': str(source).strip() or 'manual',
         'bank': bank, 'type': 'spend', 'ref': '',
     })
-    _snapshot_once(path)
+    # Snapshot under the lock: callers pass a str path (main.LEDGER) and only
+    # `locked` converts it to Path, so a backup taken earlier raised
+    # AttributeError and broke POST /api/add.
     with locked(path) as path:
+        _snapshot_once(path)
         rows = read(path)
         rows.append(row)
         write(path, rows)
