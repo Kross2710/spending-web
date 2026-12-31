@@ -10,7 +10,7 @@ const txn = (type, amount, date = '2026-10-10', bank = 'MBB', fields = {}) => ({
   type, amount, date, bank, currency: 'VND', category: 'Groceries', merchant: 'Corner Shop', ref: '', ...fields,
 });
 
-async function dashboard(ledger, coverage = {}, { month = '' } = {}) {
+async function dashboard(ledger, coverage = {}, { month = '', budget = null, legacyBudget = null } = {}) {
   const charts = new Map();
   const ids = [...template.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id);
   const makeNode = id => ({
@@ -29,12 +29,22 @@ async function dashboard(ledger, coverage = {}, { month = '' } = {}) {
   const node = id => { if (!nodes.has(id)) nodes.set(id, makeNode(id)); return nodes.get(id); };
   node('month-select').value = month;
   const requests = [];
+  const posts = [];
   const fetch = async (url, opts) => {
     requests.push(url);
-    if (opts && opts.method === 'POST') return { ok: true, json: async () => ({ ok: true }) };
+    if (opts && opts.method === 'POST') {
+      posts.push(url);
+      return { ok: true, json: async () => ({ ok: true }) };
+    }
     if (url === '/api/ledger') return { ok: true, json: async () => ledger };
     if (url === '/api/income-coverage') return { ok: true, json: async () => ({ months: coverage }) };
+    if (url === '/api/budget') return { ok: true, json: async () => ({ budget }) };
     throw new Error(`Unexpected URL: ${url}`);
+  };
+  const store = legacyBudget === null ? {} : { 'spending-budget': String(legacyBudget) };
+  const localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
   };
   class Chart {
     constructor(el, config) { this.id = el.id; charts.set(el.id, config); }
@@ -52,14 +62,14 @@ async function dashboard(ledger, coverage = {}, { month = '' } = {}) {
   const windowStub = { addEventListener() {} };
   const getComputedStyle = () => ({ fontFamily: 'sans-serif', getPropertyValue: () => '#888888' });
   await vm.runInNewContext(app, {
-    document: documentStub, window: windowStub, fetch, Chart, getComputedStyle,
+    document: documentStub, window: windowStub, fetch, Chart, getComputedStyle, localStorage,
     alert: () => {}, console, setTimeout, clearTimeout,
   });
   const change = (id, value, event = 'change') => {
     node(id).value = value;
     node(id)[event]();
   };
-  return { node, charts, requests, change };
+  return { node, charts, requests, posts, change };
 }
 
 test('spending totals, charts and filters exclude every non-spend type', async () => {
@@ -192,4 +202,16 @@ test('budget bar shows month spend against the default budget', async () => {
   assert.equal(node('budget-pct').textContent, '25%');
   assert.match(node('budget-left').textContent, /còn/);
   assert.equal(node('budget-bar').style.width, '25%');
+});
+
+test('monthly budget comes from the server', async () => {
+  const { node, requests } = await dashboard([txn('spend', 2500000)], {}, { budget: 5000000 });
+  assert.ok(requests.includes('/api/budget'));
+  assert.equal(node('budget-pct').textContent, '50%');
+});
+
+test('legacy localStorage budget migrates to the server once', async () => {
+  const { node, posts } = await dashboard([txn('spend', 3500000)], {}, { budget: null, legacyBudget: 7000000 });
+  assert.ok(posts.includes('/api/budget'));
+  assert.equal(node('budget-pct').textContent, '50%');
 });

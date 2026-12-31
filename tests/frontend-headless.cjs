@@ -85,8 +85,10 @@ test('Firefox headless renders and filters the dashboard against fixture APIs', 
   const server = http.createServer(async (req, res) => {
     if (req.url === '/') return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(index);
     if (assets.has(req.url)) return res.writeHead(200, { 'Content-Type': assets.get(req.url) }).end(fs.readFileSync(path.join(root, req.url.slice(1))));
-    if (req.url === '/api/ledger' || req.url === '/api/income-coverage') {
-      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(req.url === '/api/ledger' ? fixture : coverage));
+    if (req.url === '/api/ledger' || req.url === '/api/income-coverage' || req.url === '/api/budget') {
+      const payload = req.url === '/api/ledger' ? fixture
+        : req.url === '/api/budget' ? { budget: null } : coverage;
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
     }
     if (req.url === '/result' && req.method === 'POST') {
       let report = '';

@@ -33,6 +33,7 @@ BASE_DIR = Path(__file__).resolve().parent
 # Data dir: override with SPENDING_DATA_DIR; default keeps the historical location.
 DATA_DIR = os.environ.get("SPENDING_DATA_DIR", os.path.join(str(Path.home()), ".hermes", "data", "spending"))
 LEDGER = os.path.join(DATA_DIR, "ledger.csv")
+BUDGET_FILE = os.path.join(DATA_DIR, "budget.json")
 # The catch-all bucket the /transfers page attributes row by row.
 BUCKET = "Chuyển khoản chung"
 
@@ -182,3 +183,31 @@ async def api_income_coverage():
               if re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', m)
               and status in ('observed', 'partial', 'unknown')}
     return JSONResponse({'months': result}, headers={'Cache-Control': 'no-store'})
+
+
+@app.get("/api/budget")
+async def api_budget():
+    try:
+        value = json.loads(Path(BUDGET_FILE).read_text(encoding="utf-8")).get("budget")
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+            value = None
+    except (OSError, ValueError, AttributeError):
+        value = None
+    return JSONResponse({"budget": value}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/budget")
+async def api_budget_set(payload: dict = Body(...)):
+    amount = payload.get("budget")
+    try:
+        amt = Decimal(str(amount))
+    except InvalidOperation:
+        raise HTTPException(status_code=400, detail="budget must be a positive integer")
+    if not amt.is_finite() or amt <= 0 or amt != amt.to_integral_value():
+        raise HTTPException(status_code=400, detail="budget must be a positive integer")
+    path = Path(BUDGET_FILE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"budget": int(amt)}), encoding="utf-8")
+    os.replace(tmp, path)
+    return JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
