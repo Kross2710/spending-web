@@ -211,3 +211,12 @@ async def api_budget_set(payload: dict = Body(...)):
     tmp.write_text(json.dumps({"budget": int(amt)}), encoding="utf-8")
     os.replace(tmp, path)
     return JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/{path:path}")
+async def not_found_page(path: str):
+    if path.startswith("api/") or path.startswith("static/"):
+        raise HTTPException(status_code=404, detail="Not Found")
+    resp = _render_page("404.html", ("style.css",))
+    resp.status_code = 404
+    return resp
