@@ -944,6 +944,13 @@ h1, h2, h3 {
 .btn-xs {
   padding: 0.28rem;
 }
+@media (max-width: 767px) {
+  /* Touch targets: icon buttons were ~25px on phones (below the 44px guideline). */
+  .btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .ctl {
   font: inherit;
   font-size: 0.85rem;
